@@ -2300,42 +2300,178 @@
         function renderGeneratorsList() {
             const container = document.getElementById('generatorsList');
             if (!container) return;
-            container.innerHTML = '';
 
-            GENERATORS.forEach(gen => {
+            // Build DOM cards once so hover and click events are never interrupted
+            if (container.children.length !== GENERATORS.length) {
+                container.innerHTML = '';
+                GENERATORS.forEach(gen => {
+                    const card = document.createElement('div');
+                    card.className = 'upgrade-card locked';
+                    card.dataset.genId = gen.id;
+                    card.innerHTML = `
+                        <div class="upg-info">
+                            <div class="upg-title-row">
+                                <span class="upg-name">${gen.name}</span>
+                                <span class="upg-count" data-role="lvl">LVL 0</span>
+                            </div>
+                            <div class="upg-desc">${gen.desc}</div>
+                            <div class="upg-stats" data-role="stats"></div>
+                        </div>
+                        <div class="upg-buy-box">
+                            <div class="upg-cost" data-role="cost"></div>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', () => {
+                        const currentBulk = getGeneratorBulkInfo(gen);
+                        if (state.energy < currentBulk.cost) return;
+                        state.energy -= currentBulk.cost;
+                        state.generators[gen.id] = (state.generators[gen.id] || 0) + currentBulk.count;
+                        sfx.playUpgrade();
+                        updateTelemetryUI();
+                    });
+
+                    container.appendChild(card);
+                });
+            }
+
+            // Update existing card classes and text in-place
+            GENERATORS.forEach((gen, idx) => {
+                const card = container.children[idx];
+                if (!card) return;
                 const owned = state.generators[gen.id] || 0;
                 const bulk = getGeneratorBulkInfo(gen);
                 const affordable = state.energy >= bulk.cost;
                 const milestoneMult = Math.pow(1.5, Math.floor(owned / 25));
                 const unitEps = gen.baseEps * milestoneMult * getCoreGlobalMultiplier() * getOverdriveMultiplier();
 
-                const card = document.createElement('div');
                 card.className = `upgrade-card ${affordable ? 'affordable' : 'locked'}`;
-                card.innerHTML = `
-                    <div class="upg-info">
-                        <div class="upg-title-row">
-                            <span class="upg-name">${gen.name}</span>
-                            <span class="upg-count">LVL ${owned}</span>
+                card.querySelector('[data-role="lvl"]').textContent = `LVL ${owned}`;
+                card.querySelector('[data-role="stats"]').textContent =
+                    `Output: ${formatEnergy(unitEps)}/s each • Total: ${formatEnergy(unitEps * owned)}/s`;
+                card.querySelector('[data-role="cost"]').innerHTML =
+                    `${bulk.count > 1 ? `BUY ${bulk.count}x<br>` : ''}${formatEnergy(bulk.cost, 1)}`;
+            });
+        }
+
+        function renderResearchList() {
+            const container = document.getElementById('researchList');
+            if (!container) return;
+
+            // Build all research cards once so hover/clicks never drop
+            if (container.children.length !== RESEARCH_UPGRADES.length) {
+                container.innerHTML = '';
+                RESEARCH_UPGRADES.forEach(upg => {
+                    const card = document.createElement('div');
+                    card.className = 'upgrade-card locked';
+                    card.dataset.resId = upg.id;
+                    card.dataset.category = upg.category;
+                    card.innerHTML = `
+                        <div class="upg-info">
+                            <div class="upg-title-row">
+                                <span class="upg-name">${upg.name}</span>
+                                <span class="upg-count" data-role="rank">RANK 0/${upg.maxRank}</span>
+                            </div>
+                            <div class="upg-desc">${upg.desc}</div>
                         </div>
-                        <div class="upg-desc">${gen.desc}</div>
-                        <div class="upg-stats">Output: ${formatEnergy(unitEps)}/s each • Total: ${formatEnergy(unitEps * owned)}/s</div>
-                    </div>
-                    <div class="upg-buy-box">
-                        <div class="upg-cost">${bulk.count > 1 ? `BUY ${bulk.count}x<br>` : ''}${formatEnergy(bulk.cost, 1)}</div>
-                    </div>
-                `;
+                        <div class="upg-buy-box">
+                            <div class="upg-cost" data-role="cost"></div>
+                        </div>
+                    `;
 
-                card.addEventListener('click', () => {
-                    const currentBulk = getGeneratorBulkInfo(gen);
-                    if (state.energy < currentBulk.cost) return;
-                    state.energy -= currentBulk.cost;
-                    state.generators[gen.id] = (state.generators[gen.id] || 0) + currentBulk.count;
-                    sfx.playUpgrade();
-                    renderAllLists();
-                    updateTelemetryUI();
+                    card.addEventListener('click', () => {
+                        const curRank = state.research[upg.id] || 0;
+                        if (curRank >= upg.maxRank) return;
+                        const curCost = getResearchCost(upg, curRank);
+                        if (state.energy < curCost) return;
+                        state.energy -= curCost;
+                        state.research[upg.id] = curRank + 1;
+                        sfx.playUpgrade();
+                        updateTelemetryUI();
+                    });
+
+                    container.appendChild(card);
                 });
+            }
 
-                container.appendChild(card);
+            const filter = state.labFilter || 'all';
+            RESEARCH_UPGRADES.forEach((upg, idx) => {
+                const card = container.children[idx];
+                if (!card) return;
+                const visible = filter === 'all' || upg.category === filter;
+                card.style.display = visible ? 'flex' : 'none';
+
+                const rank = state.research[upg.id] || 0;
+                const isMaxed = rank >= upg.maxRank;
+                const cost = isMaxed ? 0 : getResearchCost(upg, rank);
+                const affordable = !isMaxed && state.energy >= cost;
+
+                card.className = `upgrade-card ${isMaxed ? 'purchased' : affordable ? 'affordable' : 'locked'}`;
+                card.querySelector('[data-role="rank"]').textContent = `RANK ${rank}/${upg.maxRank}`;
+                card.querySelector('[data-role="cost"]').textContent = isMaxed ? 'MAXED' : formatEnergy(cost, 1);
+            });
+        }
+
+        function renderCoreUpgradesList() {
+            const container = document.getElementById('coreUpgradesList');
+            if (!container) return;
+
+            // Build Rebirth Shop cards once so hover/clicks remain steady
+            if (container.children.length !== CORE_UPGRADES.length) {
+                container.innerHTML = '';
+                CORE_UPGRADES.forEach(upg => {
+                    const card = document.createElement('div');
+                    card.className = 'upgrade-card locked';
+                    card.dataset.coreId = upg.id;
+                    card.innerHTML = `
+                        <div class="upg-info">
+                            <div class="upg-title-row">
+                                <span class="upg-name">${upg.name}</span>
+                                <span class="upg-count" data-role="rank" style="background:var(--accent-magenta-dim); color:var(--accent-magenta);">RANK 0/${upg.maxRank}</span>
+                            </div>
+                            <div class="upg-desc">${upg.desc}</div>
+                        </div>
+                        <div class="upg-buy-box">
+                            <div class="upg-cost" data-role="cost"></div>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', () => {
+                        const curRank = state.coreUpgrades[upg.id] || 0;
+                        if (curRank >= upg.maxRank) return;
+                        const curCost = getCoreUpgradeCost(upg, curRank);
+                        if (state.isotopeCores < curCost) return;
+                        state.isotopeCores -= curCost;
+                        state.coreUpgrades[upg.id] = curRank + 1;
+                        sfx.playUpgrade();
+                        updateTelemetryUI();
+                    });
+
+                    container.appendChild(card);
+                });
+            }
+
+            CORE_UPGRADES.forEach((upg, idx) => {
+                const card = container.children[idx];
+                if (!card) return;
+                const rank = state.coreUpgrades[upg.id] || 0;
+                const isMaxed = rank >= upg.maxRank;
+                const cost = isMaxed ? 0 : getCoreUpgradeCost(upg, rank);
+                const affordable = !isMaxed && state.isotopeCores >= cost;
+
+                card.className = `upgrade-card ${isMaxed ? 'purchased' : affordable ? 'affordable' : 'locked'}`;
+                card.querySelector('[data-role="rank"]').textContent = `RANK ${rank}/${upg.maxRank}`;
+                const costEl = card.querySelector('[data-role="cost"]');
+                costEl.textContent = isMaxed ? 'MAXED' : `${cost} CORE${cost > 1 ? 'S' : ''}`;
+                if (affordable) {
+                    costEl.style.borderColor = 'var(--accent-magenta)';
+                    costEl.style.color = 'var(--accent-magenta)';
+                    costEl.style.background = 'var(--accent-magenta-dim)';
+                } else {
+                    costEl.style.borderColor = '';
+                    costEl.style.color = '';
+                    costEl.style.background = '';
+                }
             });
         }
 
