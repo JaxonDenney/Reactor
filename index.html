@@ -1,1 +1,3050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FISSION CORE // Atomic Chain Reactor</title>
+    <style>
+        /* ==========================================================================
+           CSS VARIABLES & THEME DESIGN TOKENS
+           ========================================================================== */
+        :root {
+            --bg-obsidian: #070a10;
+            --bg-panel: #0d131f;
+            --bg-card: #131c2e;
+            --bg-card-hover: #19253c;
+            --border-subtle: rgba(0, 243, 255, 0.16);
+            --border-bright: rgba(0, 243, 255, 0.5);
 
+            --accent-cyan: #00f3ff;
+            --accent-cyan-dim: rgba(0, 243, 255, 0.12);
+            --accent-emerald: #39ff14;
+            --accent-emerald-dim: rgba(57, 255, 20, 0.12);
+            --accent-amber: #ffaa00;
+            --accent-amber-dim: rgba(255, 170, 0, 0.14);
+            --accent-magenta: #ff2a85;
+            --accent-magenta-dim: rgba(255, 42, 133, 0.15);
+
+            --text-main: #e6f1ff;
+            --text-muted: #7f94b0;
+            --text-dim: #4c5e78;
+
+            --font-ui: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+        }
+
+        /* ==========================================================================
+           RESET & BASE LAYOUT
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            background-color: var(--bg-obsidian);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 20% 35%, var(--accent-cyan-dim) 0%, transparent 50%),
+                radial-gradient(circle at 85% 20%, var(--accent-emerald-dim) 0%, transparent 45%);
+            transition: background-color 0.3s ease;
+        }
+
+        /* ==========================================================================
+           TOP TELEMETRY BAR
+           ========================================================================== */
+        .telemetry-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 22px;
+            background: rgba(13, 19, 31, 0.94);
+            border-bottom: 1px solid var(--border-subtle);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 25% 50%, rgba(0, 243, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(57, 255, 20, 0.04) 0%, transparent 45%);
+        }
+
+        /* ==========================================================================
+           TOP TELEMETRY BAR
+           ========================================================================== */
+        .telemetry-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 20px;
+            background: rgba(13, 19, 31, 0.92);
+            border-bottom: 1px solid var(--border-subtle);
+            backdrop-filter: blur(10px);
+            z-index: 20;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--accent-cyan-dim);
+            border: 1px solid var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.35);
+            animation: spinSlow 16s linear infinite;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: 0.12em;
+            color: var(--text-main);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.35);
+        }
+
+        .brand-sub {
+            font-size: 0.7rem;
+            color: var(--accent-cyan);
+            font-family: var(--font-mono);
+            letter-spacing: 0.08em;
+        }
+
+        .metrics-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .metric-pill {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 6px 14px;
+            min-width: 130px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-pill.primary {
+            border-color: rgba(57, 255, 20, 0.4);
+            box-shadow: inset 0 0 16px rgba(57, 255, 20, 0.06);
+        }
+
+        .metric-pill.prestige {
+            border-color: rgba(255, 42, 133, 0.45);
+            box-shadow: inset 0 0 16px rgba(255, 42, 133, 0.08);
+        }
+
+        .metric-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-top: 2px;
+        }
+
+        .metric-pill.primary .metric-value {
+            color: var(--accent-emerald);
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.35);
+        }
+
+        .metric-pill.prestige .metric-value {
+            color: var(--accent-magenta);
+            text-shadow: 0 0 8px rgba(255, 42, 133, 0.35);
+        }
+
+        .system-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sys-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            padding: 7px 11px;
+            border-radius: var(--radius-sm);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            font-family: var(--font-mono);
+        }
+
+        .sys-btn:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            background: var(--bg-card-hover);
+        }
+
+        .sys-btn.active {
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        .sys-btn.danger:hover {
+            border-color: var(--accent-magenta);
+            color: var(--accent-magenta);
+        }
+
+        /* ==========================================================================
+           MAIN SPLIT WORKSPACE
+           ========================================================================== */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 18px;
+            padding: 18px 22px 28px;
+            flex: 1;
+            max-width: 1640px;
+            width: 100%;
+            margin: 0 auto;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .workspace {
+                grid-template-columns: 1fr;
+                padding: 12px 12px 28px;
+            }
+        }
+
+        /* ==========================================================================
+           LEFT PANEL: REACTOR CONTAINMENT CHAMBER
+           ========================================================================== */
+        .reactor-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: sticky;
+            top: 82px;
+            min-height: 500px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        @media (max-width: 960px) {
+            .reactor-panel {
+                position: relative;
+                top: 0;
+                min-height: 430px;
+            }
+        }
+
+        /* ==========================================================================
+           LEFT PANEL: REACTOR CONTAINMENT CHAMBER
+           ========================================================================== */
+        .reactor-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            min-height: 460px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .reactor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: rgba(7, 10, 16, 0.55);
+            border-bottom: 1px solid var(--border-subtle);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-emerald);
+            box-shadow: 0 0 8px var(--accent-emerald);
+            animation: pulseGlow 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.45; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            min-height: 360px;
+            cursor: crosshair;
+            touch-action: manipulation;
+        }
+
+        #reactorCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .reactor-footer {
+            padding: 10px 16px;
+            background: rgba(7, 10, 16, 0.65);
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .fire-btn {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(57, 255, 20, 0.2));
+            border: 1px solid var(--accent-cyan);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.2);
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+        }
+
+        .fire-btn:hover {
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.45);
+            border-color: var(--accent-emerald);
+        }
+
+        .fire-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* ==========================================================================
+           RIGHT PANEL: CONTROL CONSOLE & TABS
+           ========================================================================== */
+        .control-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 500px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .tab-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: rgba(7, 10, 16, 0.85);
+            border-bottom: 1px solid var(--border-subtle);
+            position: sticky;
+            top: 0;
+            z-index: 15;
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            padding: 14px;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+            padding: 13px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-cyan);
+            border-bottom-color: var(--accent-cyan);
+            background: var(--accent-cyan-dim);
+        }
+
+        .tab-btn.vault-tab.active,
+        .tab-btn.meltdown-tab.active {
+            color: var(--accent-magenta);
+            border-bottom-color: var(--accent-magenta);
+            background: var(--accent-magenta-dim);
+        }
+
+        /* ==========================================================================
+           CUSTOMIZATION MODAL / THEME & ATOM STUDIO
+           ========================================================================== */
+        .customizer-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            text-align: left;
+            margin-bottom: 18px;
+        }
+
+        .customizer-section {
+            background: rgba(7, 10, 16, 0.55);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 12px;
+        }
+
+        .customizer-title {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent-cyan);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .theme-presets {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .preset-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--accent-cyan);
+            background: var(--bg-card-hover);
+        }
+
+        .preset-btn.active {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan-dim);
+        }
+
+        .swatch-dots {
+            display: inline-flex;
+            gap: 3px;
+        }
+
+        .swatch-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .color-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.8rem;
+            color: var(--text-main);
+        }
+
+        .color-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .color-picker-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="color"].reactor-color-input {
+            -webkit-appearance: none;
+            border: 1px solid var(--border-subtle);
+            width: 34px;
+            height: 24px;
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        input[type="color"].reactor-color-input::-webkit-color-swatch-wrapper {
+            padding: 2px;
+        }
+
+        input[type="color"].reactor-color-input::-webkit-color-swatch {
+            border: none;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 960px) {
+            .control-panel {
+                max-height: none;
+            }
+        }
+
+        .tab-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: rgba(7, 10, 16, 0.7);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+            padding: 13px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-cyan);
+            border-bottom-color: var(--accent-cyan);
+            background: rgba(0, 243, 255, 0.05);
+        }
+
+        .tab-btn.vault-tab.active,
+        .tab-btn.meltdown-tab.active {
+            color: var(--accent-magenta);
+            border-bottom-color: var(--accent-magenta);
+            background: rgba(255, 42, 133, 0.06);
+        }
+
+        .tab-badge {
+            display: inline-block;
+            background: var(--accent-emerald);
+            color: #041008;
+            font-size: 0.62rem;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 999px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .tab-badge.magenta {
+            background: var(--accent-magenta);
+            color: #fff;
+        }
+
+        .sub-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 14px;
+            background: rgba(7, 10, 16, 0.45);
+            border-bottom: 1px solid var(--border-subtle);
+            flex-wrap: wrap;
+        }
+
+        .sub-toolbar-label {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .pill-toggle-group {
+            display: flex;
+            gap: 5px;
+        }
+
+        .pill-toggle {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .pill-toggle:hover {
+            border-color: var(--accent-cyan);
+            color: var(--text-main);
+        }
+
+        .pill-toggle.active {
+            background: var(--accent-cyan-dim);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .overdrive-banner {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: linear-gradient(90deg, rgba(255, 42, 133, 0.25), rgba(255, 170, 0, 0.25));
+            border-bottom: 1px solid rgba(255, 170, 0, 0.5);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--accent-amber);
+            letter-spacing: 0.06em;
+        }
+
+        .overdrive-banner.active {
+            display: flex;
+        }
+
+        /* Custom Scrollbar */
+        .tab-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .tab-content::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        .tab-content::-webkit-scrollbar-thumb {
+            background: rgba(0, 243, 255, 0.25);
+            border-radius: 3px;
+        }
+
+        /* ==========================================================================
+           UPGRADE CARDS
+           ========================================================================== */
+        .upgrade-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: all 0.16s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upgrade-card.affordable {
+            border-color: rgba(0, 243, 255, 0.42);
+        }
+
+        .upgrade-card.affordable:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-cyan);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(0, 243, 255, 0.14);
+        }
+
+        .upgrade-card.affordable:active {
+            transform: scale(0.99);
+        }
+
+        .upgrade-card.locked {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .upgrade-card.purchased {
+            border-color: rgba(57, 255, 20, 0.35);
+            background: rgba(57, 255, 20, 0.04);
+            cursor: default;
+            opacity: 0.85;
+        }
+
+        .upg-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .upg-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .upg-name {
+            font-weight: 700;
+            font-size: 0.94rem;
+            color: var(--text-main);
+        }
+
+        .upg-count {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .upg-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        .upg-stats {
+            font-family: var(--font-mono);
+            font-size: 0.73rem;
+            color: var(--accent-emerald);
+            margin-top: 5px;
+        }
+
+        .upg-buy-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            min-width: 96px;
+        }
+
+        .upg-cost {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.88rem;
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            text-align: center;
+            width: 100%;
+        }
+
+        .upgrade-card.affordable .upg-cost {
+            background: var(--accent-cyan-dim);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .upgrade-card.purchased .upg-cost {
+            background: var(--accent-emerald-dim);
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        /* ==========================================================================
+           MELTDOWN / PRESTIGE TAB
+           ========================================================================== */
+        .prestige-hero {
+            background: linear-gradient(160deg, rgba(255, 42, 133, 0.12), rgba(13, 19, 31, 0.9));
+            border: 1px solid rgba(255, 42, 133, 0.4);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            text-align: center;
+        }
+
+        .prestige-hero h3 {
+            color: var(--accent-magenta);
+            font-family: var(--font-mono);
+            letter-spacing: 0.08em;
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+        }
+
+        .prestige-hero p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+            margin-bottom: 14px;
+        }
+
+        .core-summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .core-stat-box {
+            background: rgba(7, 10, 16, 0.65);
+            border: 1px solid rgba(255, 42, 133, 0.25);
+            border-radius: var(--radius-sm);
+            padding: 10px;
+        }
+
+        .core-stat-box .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .core-stat-box .val {
+            font-family: var(--font-mono);
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--accent-magenta);
+            margin-top: 3px;
+        }
+
+        .core-stat-box .sub {
+            font-size: 0.72rem;
+            color: var(--accent-emerald);
+            margin-top: 2px;
+            font-family: var(--font-mono);
+        }
+
+        .meltdown-btn {
+            width: 100%;
+            padding: 13px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--accent-magenta);
+            background: linear-gradient(90deg, rgba(255, 42, 133, 0.25), rgba(255, 170, 0, 0.25));
+            color: #fff;
+            font-family: var(--font-mono);
+            font-weight: 800;
+            font-size: 0.92rem;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 18px rgba(255, 42, 133, 0.25);
+        }
+
+        .meltdown-btn:hover:not(:disabled) {
+            background: linear-gradient(90deg, rgba(255, 42, 133, 0.45), rgba(255, 170, 0, 0.4));
+            box-shadow: 0 0 26px rgba(255, 42, 133, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .meltdown-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            border-color: var(--border-subtle);
+            background: var(--bg-card);
+            box-shadow: none;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-amber), var(--accent-magenta));
+            width: 0%;
+            transition: width 0.25s ease;
+        }
+
+        .section-divider {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin: 6px 0 2px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        /* ==========================================================================
+           CUSTOM MODAL / TOAST (NO ALERT/CONFIRM)
+           ========================================================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 10, 0.82);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--accent-magenta);
+            border-radius: var(--radius-lg);
+            max-width: 440px;
+            width: 100%;
+            padding: 22px;
+            box-shadow: 0 0 40px rgba(255, 42, 133, 0.28);
+            text-align: center;
+        }
+
+        .modal-box h4 {
+            font-family: var(--font-mono);
+            color: var(--accent-magenta);
+            font-size: 1.15rem;
+            margin-bottom: 10px;
+        }
+
+        .modal-box p {
+            font-size: 0.88rem;
+            color: var(--text-main);
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 10px 18px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-main);
+        }
+
+        .modal-btn.confirm {
+            background: var(--accent-magenta);
+            border-color: var(--accent-magenta);
+            color: #fff;
+        }
+
+        /* ==========================================================================
+           SAVE BACKLOG & PORTABLE DATA MODAL
+           ========================================================================== */
+        .backlog-list {
+            max-height: 230px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .backlog-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 9px 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .backlog-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .backlog-tag {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+        }
+
+        .backlog-tag.manual {
+            color: var(--accent-emerald);
+        }
+
+        .backlog-stats {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .backlog-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .mini-btn {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 5px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .mini-btn:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .mini-btn.del:hover {
+            border-color: var(--accent-magenta);
+            color: var(--accent-magenta);
+        }
+
+        .save-transfer-box {
+            width: 100%;
+            height: 64px;
+            background: rgba(7, 10, 16, 0.8);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--accent-cyan);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            padding: 8px;
+            resize: none;
+            margin-bottom: 10px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast-msg {
+            background: rgba(13, 19, 31, 0.95);
+            border: 1px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            padding: 8px 16px;
+            border-radius: 999px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+            animation: fadeToast 2.4s forwards;
+        }
+
+        @keyframes fadeToast {
+            0% { opacity: 0; transform: translateY(10px); }
+            15% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-8px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================================================================
+         TOP TELEMETRY HEADER
+         ====================================================================== -->
+    <header class="telemetry-bar">
+        <div class="brand">
+            <div class="brand-icon">
+                <!-- Inline Atom SVG Icon -->
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00f3ff" stroke-width="2">
+                    <circle cx="12" cy="12" r="2.5" fill="#39ff14" stroke="none"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">FISSION CORE</div>
+                <div class="brand-sub">ISOTOPE CONTAINMENT v2.6</div>
+            </div>
+        </div>
+
+        <div class="metrics-group">
+            <div class="metric-pill primary">
+                <span class="metric-label">Stored Energy</span>
+                <span class="metric-value" id="uiEnergy">0.00 J</span>
+            </div>
+            <div class="metric-pill">
+                <span class="metric-label">Reactor Output</span>
+                <span class="metric-value" id="uiEps">0.00 J/s</span>
+            </div>
+            <div class="metric-pill">
+                <span class="metric-label">Fission Yield</span>
+                <span class="metric-value" id="uiClickYield">10.0 J</span>
+            </div>
+            <div class="metric-pill prestige">
+                <span class="metric-label">Isotope Cores (Rebirths: <span id="uiRebirths">0</span>)</span>
+                <span class="metric-value" id="uiCores">0 (+0%)</span>
+            </div>
+        </div>
+
+        <div class="system-controls">
+            <button class="sys-btn" id="btnCustomize" title="Customize UI & Atom Colors">CUSTOMIZE</button>
+            <button class="sys-btn" id="btnBacklog" title="Open Save Backlog & Export/Import">SAVES</button>
+            <button class="sys-btn active" id="btnSound" title="Toggle Web Audio Synth">SFX: ON</button>
+            <button class="sys-btn" id="btnSave" title="Save Progress & Create Checkpoint">SAVE</button>
+            <button class="sys-btn danger" id="btnHardReset" title="Wipe All Data">WIPE</button>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         MAIN WORKSPACE: REACTOR CHAMBER + UPGRADE CONSOLE
+         ====================================================================== -->
+    <main class="workspace">
+        <!-- Left Interactive Canvas Chamber -->
+        <section class="reactor-panel">
+            <div class="reactor-header">
+                <span class="status-indicator"><span class="pulse-dot"></span> CONTAINMENT FIELD ACTIVE</span>
+                <span id="uiFluxStats">U-235 ATOMS: 8 | FREE NEUTRONS: 0</span>
+            </div>
+
+            <div class="overdrive-banner" id="overdriveBanner">
+                ⚡ QUARK-GLUON OVERDRIVE ACTIVE (2.0x ALL ENERGY): <span id="overdriveTimer">0.0s</span>
+            </div>
+
+            <div class="canvas-wrapper" id="canvasWrapper">
+                <canvas id="reactorCanvas"></canvas>
+            </div>
+
+            <div class="reactor-footer">
+                <span>Tap inside the chamber to inject neutrons. Hit Heavy or Exotic atoms for massive bursts!</span>
+                <button class="fire-btn" id="btnManualPulse">INJECT NEUTRON BURST</button>
+            </div>
+        </section>
+
+        <!-- Right Control Console -->
+        <aside class="control-panel">
+            <nav class="tab-bar">
+                <button class="tab-btn active" data-tab="tab-generators">
+                    REACTOR <span class="tab-badge" id="badgeGenerators" style="display:none;">0</span>
+                </button>
+                <button class="tab-btn" data-tab="tab-research">
+                    RESEARCH LAB <span class="tab-badge" id="badgeResearch" style="display:none;">0</span>
+                </button>
+                <button class="tab-btn vault-tab" data-tab="tab-vault">
+                    REBIRTH SHOP <span class="tab-badge magenta" id="badgeVault" style="display:none;">0</span>
+                </button>
+                <button class="tab-btn meltdown-tab" data-tab="tab-meltdown">
+                    MELTDOWN <span class="tab-badge magenta" id="meltdownBadge" style="display:none;">!</span>
+                </button>
+            </nav>
+
+            <!-- Tab 1: Generators & Continuous Upgrades -->
+            <div class="tab-content active" id="tab-generators">
+                <div class="sub-toolbar" style="border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                    <span class="sub-toolbar-label" id="discountIndicator">COST DISCOUNT: 0%</span>
+                    <div class="pill-toggle-group" id="buyAmountGroup">
+                        <button class="pill-toggle active" data-qty="1">BUY 1x</button>
+                        <button class="pill-toggle" data-qty="10">BUY 10x</button>
+                        <button class="pill-toggle" data-qty="max">MAX</button>
+                    </div>
+                </div>
+                <div id="generatorsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <!-- Tab 2: Expanded Multi-Tier Physics Research Lab -->
+            <div class="tab-content" id="tab-research">
+                <div class="sub-toolbar" style="border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                    <span class="sub-toolbar-label">LAB FILTER:</span>
+                    <div class="pill-toggle-group" id="labFilterGroup">
+                        <button class="pill-toggle active" data-filter="all">ALL</button>
+                        <button class="pill-toggle" data-filter="particle">PARTICLE PHYSICS</button>
+                        <button class="pill-toggle" data-filter="efficiency">REACTOR SYNERGY</button>
+                    </div>
+                </div>
+                <div id="researchList" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <!-- Tab 3: Dedicated Rebirth Shop ("Isotope Core Vault") -->
+            <div class="tab-content" id="tab-vault">
+                <div class="prestige-hero" style="padding:12px 14px; text-align:left;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <h3 style="margin-bottom:3px; font-size:0.95rem;">ISOTOPE CORE VAULT</h3>
+                            <p style="margin-bottom:0; font-size:0.76rem;">
+                                Spend Cores on permanent meta-upgrades. Your <strong>Lifetime Cores (<span id="vaultLifetimeCores">0</span>)</strong> keep their permanent passive Resonance bonus even after spending!
+                            </p>
+                        </div>
+                        <div style="background:rgba(7,10,16,0.75); border:1px solid rgba(255,42,133,0.45); padding:8px 12px; border-radius:8px; text-align:right;">
+                            <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase;">Available to Spend</div>
+                            <div style="font-family:var(--font-mono); font-size:1.1rem; font-weight:800; color:var(--accent-magenta);" id="vaultAvailableCores">0 CORES</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="coreUpgradesList" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <!-- Tab 4: Rebirth / Controlled Meltdown -->
+            <div class="tab-content" id="tab-meltdown">
+                <div class="prestige-hero">
+                    <h3>CONTROLLED CRITICAL MELTDOWN</h3>
+                    <p>
+                        Overload the containment ring to convert your current run into permanent, ultra-dense <strong>Isotope Cores</strong>. Every Lifetime Core permanently stacks a multiplicative <strong id="mdPerCorePct">+15%</strong> All Energy boost and <strong>+10%</strong> starting energy across every future run!
+                    </p>
+
+                    <div class="core-summary-grid">
+                        <div class="core-stat-box">
+                            <div class="label">Lifetime / Spendable Cores</div>
+                            <div class="val" id="mdCurrentCores">0 / 0</div>
+                            <div class="sub" id="mdCurrentBonus">+0% Permanent Boost</div>
+                        </div>
+                        <div class="core-stat-box">
+                            <div class="label">Pending On Meltdown</div>
+                            <div class="val" id="mdPendingCores">+0</div>
+                            <div class="sub" id="mdNextBonus">New Total: +0%</div>
+                        </div>
+                    </div>
+
+                    <button class="meltdown-btn" id="btnTriggerMeltdown" disabled>
+                        REACH 1.00 MJ TOTAL ENERGY TO UNLOCK
+                    </button>
+
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill" id="mdProgressBar"></div>
+                    </div>
+                    <div style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin-top: 6px;" id="mdProgressText">
+                        Run Energy: 0.00 J / 1.00 MJ (Next Core at 1.00 MJ)
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Custom Confirmation Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-box">
+            <h4 id="modalTitle">CONFIRM ACTION</h4>
+            <p id="modalBody">Are you sure?</p>
+            <div class="modal-actions">
+                <button class="modal-btn" id="modalCancel">CANCEL</button>
+                <button class="modal-btn confirm" id="modalConfirm">PROCEED</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme & Atom Color Customizer Modal -->
+    <div class="modal-overlay" id="customizeModal">
+        <div class="modal-box" style="border-color: var(--accent-cyan); box-shadow: 0 0 40px var(--accent-cyan-dim); max-width: 480px;">
+            <h4 style="color: var(--accent-cyan);">REACTOR VISUAL STUDIO</h4>
+            <p style="margin-bottom: 12px; font-size: 0.8rem; color: var(--text-muted);">
+                Personalize the containment console theme and customize individual isotope atom colors.
+            </p>
+
+            <div class="customizer-grid">
+                <div class="customizer-section">
+                    <div class="customizer-title">UI Console Theme Presets</div>
+                    <div class="theme-presets" id="themePresetsGrid">
+                        <button class="preset-btn" data-theme="cherenkov">
+                            <span class="swatch-dots">
+                                <span class="swatch-dot" style="background:#00f3ff;"></span>
+                                <span class="swatch-dot" style="background:#39ff14;"></span>
+                            </span>
+                            Cherenkov Cyan
+                        </button>
+                        <button class="preset-btn" data-theme="solar">
+                            <span class="swatch-dots">
+                                <span class="swatch-dot" style="background:#ffb703;"></span>
+                                <span class="swatch-dot" style="background:#fb8500;"></span>
+                            </span>
+                            Solar Tokamak
+                        </button>
+                        <button class="preset-btn" data-theme="crimson">
+                            <span class="swatch-dots">
+                                <span class="swatch-dot" style="background:#ff3366;"></span>
+                                <span class="swatch-dot" style="background:#ff99ac;"></span>
+                            </span>
+                            Crimson Critical
+                        </button>
+                        <button class="preset-btn" data-theme="ultraviolet">
+                            <span class="swatch-dots">
+                                <span class="swatch-dot" style="background:#b5179e;"></span>
+                                <span class="swatch-dot" style="background:#4cc9f0;"></span>
+                            </span>
+                            Quantum Violet
+                        </button>
+                    </div>
+                </div>
+
+                <div class="customizer-section">
+                    <div class="customizer-title">Isotope Atom & Beam Colors</div>
+                    <div class="color-row">
+                        <span>Standard U-235 Atom</span>
+                        <div class="color-picker-wrap">
+                            <input type="color" class="reactor-color-input" id="colorU235" value="#39ff14">
+                        </div>
+                    </div>
+                    <div class="color-row">
+                        <span>Heavy Pu-239 Atom (4x)</span>
+                        <div class="color-picker-wrap">
+                            <input type="color" class="reactor-color-input" id="colorPu239" value="#ffaa00">
+                        </div>
+                    </div>
+                    <div class="color-row">
+                        <span>Exotic Quark-Gluon Atom (15x)</span>
+                        <div class="color-picker-wrap">
+                            <input type="color" class="reactor-color-input" id="colorExotic" value="#ff2a85">
+                        </div>
+                    </div>
+                    <div class="color-row">
+                        <span>Containment Ring & Neutrons</span>
+                        <div class="color-picker-wrap">
+                            <input type="color" class="reactor-color-input" id="colorChamber" value="#00f3ff">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn" id="btnResetColors">RESET DEFAULTS</button>
+                <button class="modal-btn confirm" id="btnCloseCustomize" style="background: var(--accent-cyan); border-color: var(--accent-cyan); color: #050a12;">DONE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save Backlog & Portable Data Modal -->
+    <div class="modal-overlay" id="backlogModal">
+        <div class="modal-box" style="border-color: var(--accent-cyan); box-shadow: 0 0 40px var(--accent-cyan-dim); max-width: 520px;">
+            <h4 style="color: var(--accent-cyan);">REACTOR SAVE BACKLOG & PORTABLE ARCHIVE</h4>
+            <p style="margin-bottom: 12px; font-size: 0.78rem; color: var(--text-muted);">
+                Browser-stored checkpoint history (works offline & on GitHub Pages). Restore any snapshot or export a portable save code/file.
+            </p>
+
+            <div class="customizer-section" style="margin-bottom: 12px; text-align: left;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span class="customizer-title" style="margin-bottom:0;">Checkpoint History (Up to 12 Snapshots)</span>
+                    <button class="mini-btn" id="btnCreateSnapshot" style="border-color: var(--accent-emerald); color: var(--accent-emerald);">+ NEW CHECKPOINT</button>
+                </div>
+                <div class="backlog-list" id="backlogList"></div>
+            </div>
+
+            <div class="customizer-section" style="margin-bottom: 14px; text-align: left;">
+                <div class="customizer-title">Portable Save String / File Transfer</div>
+                <textarea class="save-transfer-box" id="saveTransferText" placeholder="Click 'COPY SAVE CODE' to export your current reactor, or paste an exported save code here and click 'IMPORT CODE'..."></textarea>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between;">
+                    <div style="display:flex; gap:6px;">
+                        <button class="mini-btn" id="btnCopySaveCode">COPY SAVE CODE</button>
+                        <button class="mini-btn" id="btnDownloadJson">DOWNLOAD .JSON</button>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="mini-btn" id="btnImportSaveCode" style="border-color: var(--accent-emerald); color: var(--accent-emerald);">IMPORT CODE</button>
+                        <button class="mini-btn" id="btnTriggerFileImport">UPLOAD .JSON</button>
+                        <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn confirm" id="btnCloseBacklog" style="background: var(--accent-cyan); border-color: var(--accent-cyan); color: #050a12;">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ======================================================================
+         MAIN REACTOR SIMULATION & INCREMENTAL ENGINE
+         ====================================================================== -->
+    <script>
+        const SAVE_KEY = 'fission_core_save_v2';
+        const BACKLOG_KEY = 'fission_core_backlog_v1';
+        const MAX_BACKLOG_ENTRIES = 12;
+        const MELTDOWN_THRESHOLD = 1e6; // 1.00 MJ required for first rebirth
+
+        // --------------------------------------------------------------------------
+        // 1. THEME PRESETS & VISUAL CUSTOMIZATION
+        // --------------------------------------------------------------------------
+        const THEME_PRESETS = {
+            cherenkov: {
+                bgObsidian: '#070a10',
+                bgPanel: '#0d131f',
+                bgCard: '#131c2e',
+                bgCardHover: '#19253c',
+                accentCyan: '#00f3ff',
+                accentEmerald: '#39ff14',
+                accentAmber: '#ffaa00',
+                accentMagenta: '#ff2a85',
+                u235: '#39ff14',
+                pu239: '#ffaa00',
+                exotic: '#ff2a85',
+                chamber: '#00f3ff'
+            },
+            solar: {
+                bgObsidian: '#110b05',
+                bgPanel: '#1b1208',
+                bgCard: '#26190c',
+                bgCardHover: '#332210',
+                accentCyan: '#ffb703',
+                accentEmerald: '#fb8500',
+                accentAmber: '#ffd166',
+                accentMagenta: '#ef476f',
+                u235: '#ffb703',
+                pu239: '#fb8500',
+                exotic: '#ef476f',
+                chamber: '#ffd166'
+            },
+            crimson: {
+                bgObsidian: '#110609',
+                bgPanel: '#1a0a0f',
+                bgCard: '#260f16',
+                bgCardHover: '#34151f',
+                accentCyan: '#ff3366',
+                accentEmerald: '#ff99ac',
+                accentAmber: '#ffbe0b',
+                accentMagenta: '#ff0055',
+                u235: '#ff3366',
+                pu239: '#ffbe0b',
+                exotic: '#00f5d4',
+                chamber: '#ff758f'
+            },
+            ultraviolet: {
+                bgObsidian: '#090612',
+                bgPanel: '#110c21',
+                bgCard: '#191230',
+                bgCardHover: '#231942',
+                accentCyan: '#4cc9f0',
+                accentEmerald: '#b5179e',
+                accentAmber: '#f72585',
+                accentMagenta: '#ff4d94',
+                u235: '#4cc9f0',
+                pu239: '#f72585',
+                exotic: '#7209b7',
+                chamber: '#4895ef'
+            }
+        };
+
+        function createDefaultVisuals() {
+            return {
+                theme: 'cherenkov',
+                u235: '#39ff14',
+                pu239: '#ffaa00',
+                exotic: '#ff2a85',
+                chamber: '#00f3ff'
+            };
+        }
+
+        function hexToRgba(hex, alpha) {
+            const clean = (hex || '#00f3ff').replace('#', '');
+            const full = clean.length === 3
+                ? clean.split('').map(c => c + c).join('')
+                : clean.padEnd(6, '0');
+            const num = parseInt(full, 16);
+            const r = (num >> 16) & 255;
+            const g = (num >> 8) & 255;
+            const b = num & 255;
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        // --------------------------------------------------------------------------
+        // 2. PROCEDURAL WEB AUDIO SOUND SYNTHESIZER
+        // --------------------------------------------------------------------------
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            ensureContext() {
+                if (!this.enabled) return null;
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+                return this.ctx;
+            }
+
+            playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.08) {
+                const ctx = this.ensureContext();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                    gain.gain.setValueAtTime(gainVal, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            }
+
+            playClick() {
+                this.playTone(520, 780, 0.06, 'triangle', 0.06);
+            }
+
+            playFission(tier = 1) {
+                const base = tier === 3 ? 680 : tier === 2 ? 480 : 340;
+                this.playTone(base, 95, 0.14, 'sawtooth', 0.07);
+            }
+
+            playUpgrade() {
+                this.playTone(380, 760, 0.12, 'sine', 0.08);
+            }
+
+            playMeltdown() {
+                this.playTone(220, 48, 0.65, 'sawtooth', 0.15);
+                setTimeout(() => this.playTone(440, 880, 0.45, 'triangle', 0.12), 180);
+            }
+        }
+
+        const sfx = new SoundEngine();
+
+        // --------------------------------------------------------------------------
+        // 3. GAME DATA DEFINITIONS (GENERATORS, RESEARCH LAB, REBIRTH SHOP)
+        // --------------------------------------------------------------------------
+        const GENERATORS = [
+            { id: 'emitter', name: 'Neutron Emitter', baseCost: 15, costMult: 1.15, baseEps: 1.2, desc: 'Steady trickle of thermal neutrons grazing nearby U-235 nuclei.' },
+            { id: 'moderator', name: 'Heavy Water Moderator', baseCost: 120, costMult: 1.15, baseEps: 9.5, desc: 'Slows fast neutrons to maximize thermal fission capture cross-section.' },
+            { id: 'centrifuge', name: 'Gas Centrifuge Cascade', baseCost: 950, costMult: 1.16, baseEps: 68, desc: 'Enriches fissile fuel pellets for continuous sustained reactions.' },
+            { id: 'breeder', name: 'Fast Breeder Blanket', baseCost: 7500, costMult: 1.16, baseEps: 480, desc: 'Transmutes fertile U-238 into fissile Pu-239 faster than it burns.' },
+            { id: 'molten', name: 'Molten Salt Loop', baseCost: 62000, costMult: 1.17, baseEps: 3400, desc: 'High-temperature fluoride salt core operating at peak thermodynamic efficiency.' },
+            { id: 'pebble', name: 'Pebble-Bed Matrix', baseCost: 520000, costMult: 1.17, baseEps: 24500, desc: 'Thousands of pyrolytic graphite fuel spheres self-regulating chain flux.' },
+            { id: 'tokamak', name: 'Tokamak Fusion-Fission Hybrid', baseCost: 4.5e6, costMult: 1.18, baseEps: 185000, desc: '14.1 MeV D-T fusion neutrons bombard subcritical actinide blankets.' },
+            { id: 'antimatter', name: 'Antimatter Catalyst Injector', baseCost: 4.2e7, costMult: 1.18, baseEps: 1.45e6, desc: 'Micro-antiproton annihilation triggers instant supercritical micro-fissions.' },
+            { id: 'singularity', name: 'Quantum Singularity Tap', baseCost: 4.0e8, costMult: 1.19, baseEps: 1.15e7, desc: 'Harvests Hawking radiation and tidal shear around a stabilized micro-black hole.' },
+            { id: 'zeropoint', name: 'Zero-Point Vacuum Core', baseCost: 4.2e9, costMult: 1.20, baseEps: 9.5e7, desc: 'Extracts coherent Casimir vacuum fluctuations across coupled reactor dimensions.' }
+        ];
+
+        const RESEARCH_UPGRADES = [
+            // Particle Physics
+            { id: 'res_yield', category: 'particle', name: 'Enriched Pellet Geometry', maxRank: 25, baseCost: 40, costMult: 1.65, desc: '+35% manual & chain neutron collision yield per rank.' },
+            { id: 'res_atoms', category: 'particle', name: 'Core Lattice Expansion', maxRank: 18, baseCost: 110, costMult: 1.85, desc: '+2 maximum fissile atoms suspended inside the chamber.' },
+            { id: 'res_split', category: 'particle', name: 'Daughter Neutron Cascade', maxRank: 12, baseCost: 300, costMult: 2.1, desc: '+12% chance per rank for split atoms to fire secondary chain neutrons.' },
+            { id: 'res_heavy', category: 'particle', name: 'Pu-239 Heavy Enrichment', maxRank: 15, baseCost: 850, costMult: 1.9, desc: '+5% chance to spawn Heavy Pu-239 atoms (worth 4x collision energy).' },
+            { id: 'res_scatter', category: 'particle', name: 'Triple-Split Scatter Shot', maxRank: 10, baseCost: 2400, costMult: 2.35, desc: '+1 extra neutron fired per manual chamber pulse.' },
+            { id: 'res_velocity', category: 'particle', name: 'Cyclotron Beam Acceleration', maxRank: 15, baseCost: 1600, costMult: 1.8, desc: '+12% neutron velocity and +15% collision capture radius.' },
+            { id: 'res_critical', category: 'particle', name: 'Prompt Critical Resonance', maxRank: 12, baseCost: 12000, costMult: 2.25, desc: '+8% chance per rank for any fission collision to crit for 5x energy.' },
+            { id: 'res_exotic', category: 'particle', name: 'Quark-Gluon Synthesis', maxRank: 10, baseCost: 55000, costMult: 2.5, desc: '+2.5% chance to spawn Exotic Quark-Gluon atoms (15x yield & Overdrive).' },
+
+            // Reactor Synergy
+            { id: 'res_carnot', category: 'efficiency', name: 'Carnot Thermal Cycle', maxRank: 20, baseCost: 250, costMult: 1.75, desc: '+25% passive Reactor Output (J/s) across all generators.' },
+            { id: 'res_cherenkov', category: 'efficiency', name: 'Cherenkov Photomultipliers', maxRank: 15, baseCost: 1400, costMult: 1.95, desc: 'Each free neutron in flight boosts passive J/s by +1.5% per rank.' },
+            { id: 'res_cryo', category: 'efficiency', name: 'Cryogenic Superconductors', maxRank: 12, baseCost: 3200, costMult: 2.15, desc: 'Reduces all Reactor System build costs by 3% per rank (up to 36%).' },
+            { id: 'res_synergy', category: 'efficiency', name: 'Cross-Tier Flux Coupling', maxRank: 15, baseCost: 9500, costMult: 2.05, desc: '+1.5% passive J/s per total Reactor System owned, multiplied by rank.' },
+            { id: 'res_overclock', category: 'efficiency', name: 'Magnetic Confinement Overclock', maxRank: 10, baseCost: 38000, costMult: 2.4, desc: 'Every 25 total generators doubles passive output (+10% potency per rank).' },
+            { id: 'res_containment', category: 'efficiency', name: 'Automated Pulse Grid', maxRank: 12, baseCost: 18000, costMult: 2.2, desc: 'Automatically injects a free neutron into the chamber every few seconds.' }
+        ];
+
+        const CORE_UPGRADES = [
+            { id: 'core_resonance', name: 'Core Resonance Amplifier', maxRank: 20, baseCost: 1, costInc: 1, desc: 'Increases permanent per-Core bonus from +15% to +15% + 3% per rank.' },
+            { id: 'core_lattice', name: 'Primordial Neutron Lattice', maxRank: 15, baseCost: 1, costInc: 2, desc: 'Start every rebirth with +4 extra chamber atoms and +250 J base energy per rank.' },
+            { id: 'core_chain', name: 'Hyper-Critical Chain Matrix', maxRank: 12, baseCost: 2, costInc: 2, desc: '+25% all collision & chain reaction energy per rank.' },
+            { id: 'core_yield', name: 'Isotope Yield Synthesizer', maxRank: 15, baseCost: 2, costInc: 3, desc: '+15% more Isotope Cores earned when triggering a Meltdown.' },
+            { id: 'core_autopulse', name: 'Autonomous Containment AI', maxRank: 10, baseCost: 3, costInc: 3, desc: 'Fires high-energy AI neutron salvos automatically every second.' },
+            { id: 'core_tunnel', name: 'Quantum Tunneling Catalyst', maxRank: 12, baseCost: 3, costInc: 4, desc: 'Reduces all Reactor & Lab upgrade costs by 4% per rank.' },
+            { id: 'core_chronon', name: 'Chronon Offline Condenser', maxRank: 10, baseCost: 4, costInc: 4, desc: '+2h max offline storage and +15% offline reactor efficiency per rank.' },
+            { id: 'core_quark', name: 'Quark-Gluon Overdrive Stabilizer', maxRank: 8, baseCost: 5, costInc: 5, desc: 'Extends 2.0x Overdrive duration by +2.5s per rank when splitting Exotic atoms.' }
+        ];
+
+        // --------------------------------------------------------------------------
+        // 4. STATE MANAGEMENT & FORMULAS
+        // --------------------------------------------------------------------------
+        function createDefaultState() {
+            const generators = {};
+            GENERATORS.forEach(g => { generators[g.id] = 0; });
+            const research = {};
+            RESEARCH_UPGRADES.forEach(r => { research[r.id] = 0; });
+            const coreUpgrades = {};
+            CORE_UPGRADES.forEach(c => { coreUpgrades[c.id] = 0; });
+
+            return {
+                energy: 0,
+                runEnergy: 0,
+                lifetimeEnergy: 0,
+                isotopeCores: 0,
+                totalCoresEarned: 0,
+                rebirths: 0,
+                generators,
+                research,
+                coreUpgrades,
+                buyQty: '1',
+                labFilter: 'all',
+                soundEnabled: true,
+                overdriveTime: 0,
+                lastTick: Date.now(),
+                visuals: createDefaultVisuals()
+            };
+        }
+
+        let state = createDefaultState();
+
+        function formatEnergy(joules, decimals = 2) {
+            if (!isFinite(joules) || joules < 0) return '0.00 J';
+            const units = ['J', 'kJ', 'MJ', 'GJ', 'TJ', 'PJ', 'EJ', 'ZJ', 'YJ'];
+            let idx = 0;
+            let val = joules;
+            while (val >= 1000 && idx < units.length - 1) {
+                val /= 1000;
+                idx++;
+            }
+            return `${val.toFixed(decimals)} ${units[idx]}`;
+        }
+
+        function getPerCoreBonusPct() {
+            const ampRank = state.coreUpgrades['core_resonance'] || 0;
+            return 15 + ampRank * 3;
+        }
+
+        function getCoreGlobalMultiplier() {
+            const perCore = getPerCoreBonusPct() / 100;
+            return 1 + (state.totalCoresEarned * perCore);
+        }
+
+        function getOverdriveMultiplier() {
+            return state.overdriveTime > 0 ? 2.0 : 1.0;
+        }
+
+        function getCostDiscountMultiplier() {
+            const cryoRank = state.research['res_cryo'] || 0;
+            const tunnelRank = state.coreUpgrades['core_tunnel'] || 0;
+            const discount = Math.min(0.75, cryoRank * 0.03 + tunnelRank * 0.04);
+            return 1 - discount;
+        }
+
+        function getGeneratorSingleCost(gen, owned) {
+            return Math.floor(gen.baseCost * Math.pow(gen.costMult, owned) * getCostDiscountMultiplier());
+        }
+
+        function getGeneratorBulkInfo(gen) {
+            const owned = state.generators[gen.id] || 0;
+            const mode = state.buyQty || '1';
+            if (mode === '1') {
+                return { count: 1, cost: getGeneratorSingleCost(gen, owned) };
+            }
+            if (mode === '10') {
+                let total = 0;
+                for (let i = 0; i < 10; i++) {
+                    total += getGeneratorSingleCost(gen, owned + i);
+                }
+                return { count: 10, cost: total };
+            }
+            // mode === 'max'
+            let count = 0;
+            let total = 0;
+            while (count < 250) {
+                const nextCost = getGeneratorSingleCost(gen, owned + count);
+                if (total + nextCost <= state.energy) {
+                    total += nextCost;
+                    count++;
+                } else {
+                    break;
+                }
+            }
+            if (count === 0) {
+                return { count: 1, cost: getGeneratorSingleCost(gen, owned) };
+            }
+            return { count, cost: total };
+        }
+
+        function getResearchCost(upg, rank) {
+            const tunnelRank = state.coreUpgrades['core_tunnel'] || 0;
+            const discount = Math.max(0.4, 1 - tunnelRank * 0.04);
+            return Math.floor(upg.baseCost * Math.pow(upg.costMult, rank) * discount);
+        }
+
+        function getCoreUpgradeCost(upg, rank) {
+            return upg.baseCost + rank * upg.costInc;
+        }
+
+        function getTotalGeneratorsOwned() {
+            return GENERATORS.reduce((sum, g) => sum + (state.generators[g.id] || 0), 0);
+        }
+
+        function getTotalEps() {
+            let baseEps = 0;
+            GENERATORS.forEach(g => {
+                const count = state.generators[g.id] || 0;
+                if (count > 0) {
+                    const milestoneMult = Math.pow(1.5, Math.floor(count / 25));
+                    baseEps += count * g.baseEps * milestoneMult;
+                }
+            });
+
+            const carnotMult = 1 + (state.research['res_carnot'] || 0) * 0.25;
+            const cherenkovRank = state.research['res_cherenkov'] || 0;
+            const cherenkovMult = 1 + (cherenkovRank * 0.015 * neutrons.length);
+            const totalOwned = getTotalGeneratorsOwned();
+            const synergyRank = state.research['res_synergy'] || 0;
+            const synergyMult = 1 + (totalOwned * 0.015 * synergyRank);
+            const overclockRank = state.research['res_overclock'] || 0;
+            const overclockMult = overclockRank > 0
+                ? Math.pow(1 + 0.10 * overclockRank, Math.floor(totalOwned / 25))
+                : 1;
+
+            return baseEps * carnotMult * cherenkovMult * synergyMult * overclockMult * getCoreGlobalMultiplier() * getOverdriveMultiplier();
+        }
+
+        function getCollisionYield(atomTier = 1) {
+            const yieldRank = state.research['res_yield'] || 0;
+            const chainRank = state.coreUpgrades['core_chain'] || 0;
+            const tierMult = atomTier === 3 ? 15 : atomTier === 2 ? 4 : 1;
+            const base = 10 * (1 + yieldRank * 0.35) * (1 + chainRank * 0.25);
+            return base * tierMult * getCoreGlobalMultiplier() * getOverdriveMultiplier();
+        }
+
+        function getTargetAtomCount() {
+            const labAtoms = (state.research['res_atoms'] || 0) * 2;
+            const coreAtoms = (state.coreUpgrades['core_lattice'] || 0) * 4;
+            return Math.min(72, 8 + labAtoms + coreAtoms);
+        }
+
+        function getPendingCores() {
+            if (state.runEnergy < MELTDOWN_THRESHOLD) return 0;
+            const yieldRank = state.coreUpgrades['core_yield'] || 0;
+            const coreMult = 1 + yieldRank * 0.15;
+            const raw = Math.floor(Math.pow(state.runEnergy / MELTDOWN_THRESHOLD, 0.55) * coreMult);
+            return Math.max(1, raw);
+        }
+
+        function addEnergy(amount) {
+            if (!isFinite(amount) || amount <= 0) return;
+            state.energy += amount;
+            state.runEnergy += amount;
+            state.lifetimeEnergy += amount;
+        }
+
+        // --------------------------------------------------------------------------
+        // 5. REACTOR CHAMBER CANVAS SIMULATION (ATOMS, NEUTRONS, PARTICLES)
+        // --------------------------------------------------------------------------
+        const canvas = document.getElementById('reactorCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+
+        let cw = 600;
+        let ch = 460;
+        let centerX = 300;
+        let centerY = 230;
+        let chamberRadius = 175;
+
+        const atoms = [];
+        const neutrons = [];
+        const sparks = [];
+        const floatingTexts = [];
+        let pulseRingAlpha = 0;
+        let autoPulseTimer = 0;
+        let aiPulseTimer = 0;
+
+        function resizeCanvas() {
+            if (!canvasWrapper || !canvas) return;
+            const rect = canvasWrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            cw = Math.max(260, Math.floor(rect.width));
+            ch = Math.max(280, Math.floor(rect.height));
+            canvas.width = cw * dpr;
+            canvas.height = ch * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            centerX = cw / 2;
+            centerY = ch / 2;
+            chamberRadius = Math.max(95, Math.min(cw, ch) * 0.41);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function spawnAtom(popIn = true) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.random() * (chamberRadius - 28);
+            const heavyChance = (state.research['res_heavy'] || 0) * 0.05;
+            const exoticChance = (state.research['res_exotic'] || 0) * 0.025;
+            const roll = Math.random();
+
+            let tier = 1; // U-235
+            let radius = 13;
+            if (roll < exoticChance) {
+                tier = 3; // Exotic Quark-Gluon
+                radius = 17;
+            } else if (roll < exoticChance + heavyChance) {
+                tier = 2; // Pu-239
+                radius = 15;
+            }
+
+            const speed = 22 + Math.random() * 28;
+            const moveAngle = Math.random() * Math.PI * 2;
+            atoms.push({
+                x: centerX + Math.cos(angle) * dist,
+                y: centerY + Math.sin(angle) * dist,
+                vx: Math.cos(moveAngle) * speed,
+                vy: Math.sin(moveAngle) * speed,
+                radius,
+                tier,
+                orbitPhase: Math.random() * Math.PI * 2,
+                spawnScale: popIn ? 0.15 : 1
+            });
+        }
+
+        function fireNeutron(x, y, angle, generation = 0) {
+            if (neutrons.length > 180) return;
+            const velRank = state.research['res_velocity'] || 0;
+            const speed = (240 + Math.random() * 70) * (1 + velRank * 0.12);
+            neutrons.push({
+                x,
+                y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                bounces: 0,
+                maxBounces: 1,
+                life: 4.5,
+                generation,
+                trail: []
+            });
+        }
+
+        function injectNeutronSalvo(targetX, targetY) {
+            const scatterRank = state.research['res_scatter'] || 0;
+            const count = 1 + scatterRank;
+            pulseRingAlpha = 0.75;
+            sfx.playClick();
+
+            for (let i = 0; i < count; i++) {
+                // Spawn on the containment ring perimeter wall
+                const wallAngle = Math.random() * Math.PI * 2;
+                const spawnRadius = Math.max(20, chamberRadius - 4);
+                const spawnX = centerX + Math.cos(wallAngle) * spawnRadius;
+                const spawnY = centerY + Math.sin(wallAngle) * spawnRadius;
+
+                let aimAngle;
+                if (typeof targetX === 'number' && typeof targetY === 'number') {
+                    // Aim from the perimeter wall inward toward the cursor/tap point
+                    const baseAngle = Math.atan2(targetY - spawnY, targetX - spawnX);
+                    const spread = count > 1 ? (i - (count - 1) / 2) * 0.14 : 0;
+                    aimAngle = baseAngle + spread;
+                } else {
+                    // Inward toward center with slight random deflection
+                    aimAngle = wallAngle + Math.PI + (Math.random() - 0.5) * 0.6;
+                }
+                fireNeutron(spawnX, spawnY, aimAngle, 0);
+            }
+        }
+
+        function triggerAtomFission(atom, neutron) {
+            const visuals = state.visuals || createDefaultVisuals();
+            const color = atom.tier === 3 ? visuals.exotic : atom.tier === 2 ? visuals.pu239 : visuals.u235;
+            const critRank = state.research['res_critical'] || 0;
+            const isCrit = Math.random() < (critRank * 0.08);
+            const gain = getCollisionYield(atom.tier) * (isCrit ? 5 : 1);
+
+            addEnergy(gain);
+            sfx.playFission(atom.tier);
+
+            if (atom.tier === 3) {
+                const quarkRank = state.coreUpgrades['core_quark'] || 0;
+                const bonusSec = 6 + quarkRank * 2.5;
+                state.overdriveTime = Math.min(45, state.overdriveTime + bonusSec);
+                showToast(`EXOTIC SPLIT! 2.0x OVERDRIVE (+${bonusSec.toFixed(1)}s)`);
+            }
+
+            // Floating energy text
+            floatingTexts.push({
+                x: atom.x,
+                y: atom.y - 6,
+                text: `${isCrit ? 'CRIT! ' : '+'}${formatEnergy(gain, 1)}`,
+                color: isCrit ? '#ffffff' : color,
+                life: 1.0
+            });
+
+            // Explosion sparks
+            for (let i = 0; i < 12; i++) {
+                const a = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+                const spd = 45 + Math.random() * 95;
+                sparks.push({
+                    x: atom.x,
+                    y: atom.y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    color,
+                    life: 0.55 + Math.random() * 0.25
+                });
+            }
+
+            // Daughter neutrons for chain reactions
+            const splitRank = state.research['res_split'] || 0;
+            const chainChance = Math.min(0.95, 0.25 + splitRank * 0.12);
+            if (neutron.generation < 3 && Math.random() < chainChance) {
+                const daughters = atom.tier >= 2 ? 3 : 2;
+                for (let d = 0; d < daughters; d++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    fireNeutron(atom.x, atom.y, ang, neutron.generation + 1);
+                }
+            }
+        }
+
+        function updateSimulation(dt) {
+            if (state.overdriveTime > 0) {
+                state.overdriveTime = Math.max(0, state.overdriveTime - dt);
+            }
+
+            // Maintain target atom population
+            const targetAtoms = getTargetAtomCount();
+            while (atoms.length < targetAtoms) {
+                spawnAtom(true);
+            }
+            while (atoms.length > targetAtoms) {
+                atoms.pop();
+            }
+
+            // Automated Containment Pulse Grid
+            const autoRank = state.research['res_containment'] || 0;
+            if (autoRank > 0) {
+                autoPulseTimer += dt;
+                const interval = Math.max(0.35, 3.2 - autoRank * 0.22);
+                if (autoPulseTimer >= interval) {
+                    autoPulseTimer = 0;
+                    fireNeutron(centerX, centerY, Math.random() * Math.PI * 2, 0);
+                }
+            }
+
+            // Rebirth Autonomous Containment AI
+            const aiRank = state.coreUpgrades['core_autopulse'] || 0;
+            if (aiRank > 0) {
+                aiPulseTimer += dt;
+                const aiInterval = Math.max(0.18, 1.2 - aiRank * 0.09);
+                if (aiPulseTimer >= aiInterval) {
+                    aiPulseTimer = 0;
+                    const target = atoms[Math.floor(Math.random() * atoms.length)];
+                    const ang = target
+                        ? Math.atan2(target.y - centerY, target.x - centerX)
+                        : Math.random() * Math.PI * 2;
+                    fireNeutron(centerX, centerY, ang, 0);
+                }
+            }
+
+            // Update atoms
+            for (let i = 0; i < atoms.length; i++) {
+                const a = atoms[i];
+                a.orbitPhase += dt * 3.2;
+                if (a.spawnScale < 1) {
+                    a.spawnScale = Math.min(1, a.spawnScale + dt * 3.5);
+                }
+                a.x += a.vx * dt;
+                a.y += a.vy * dt;
+
+                const dx = a.x - centerX;
+                const dy = a.y - centerY;
+                const dist = Math.hypot(dx, dy);
+                const maxDist = Math.max(20, chamberRadius - a.radius - 6);
+                if (dist > maxDist && dist > 0) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    a.x = centerX + nx * maxDist;
+                    a.y = centerY + ny * maxDist;
+                    const dot = a.vx * nx + a.vy * ny;
+                    a.vx -= 2 * dot * nx;
+                    a.vy -= 2 * dot * ny;
+                }
+            }
+
+            // Update neutrons & check collisions
+            const velRank = state.research['res_velocity'] || 0;
+            const captureBonus = 1 + velRank * 0.15;
+
+            for (let i = neutrons.length - 1; i >= 0; i--) {
+                const n = neutrons[i];
+                n.trail.push({ x: n.x, y: n.y });
+                if (n.trail.length > 6) n.trail.shift();
+
+                n.x += n.vx * dt;
+                n.y += n.vy * dt;
+                n.life -= dt;
+
+                const dxCenter = n.x - centerX;
+                const dyCenter = n.y - centerY;
+                const distFromCenter = Math.hypot(dxCenter, dyCenter);
+                const wallLimit = Math.max(20, chamberRadius - 3);
+
+                if (distFromCenter >= wallLimit && distFromCenter > 0) {
+                    if (n.bounces < n.maxBounces) {
+                        // Bounce once off the containment wall
+                        const nx = dxCenter / distFromCenter;
+                        const ny = dyCenter / distFromCenter;
+                        n.x = centerX + nx * (wallLimit - 1);
+                        n.y = centerY + ny * (wallLimit - 1);
+                        const dot = n.vx * nx + n.vy * ny;
+                        n.vx -= 2 * dot * nx;
+                        n.vy -= 2 * dot * ny;
+                        n.bounces += 1;
+                    } else {
+                        // Disappear after hitting the wall again without colliding
+                        neutrons.splice(i, 1);
+                        continue;
+                    }
+                } else if (n.life <= 0) {
+                    neutrons.splice(i, 1);
+                    continue;
+                }
+
+                let hit = false;
+                for (let j = atoms.length - 1; j >= 0; j--) {
+                    const a = atoms[j];
+                    const hitDist = (a.radius * captureBonus) + 5;
+                    if (Math.hypot(n.x - a.x, n.y - a.y) <= hitDist) {
+                        triggerAtomFission(a, n);
+                        atoms.splice(j, 1);
+                        spawnAtom(true);
+                        hit = true;
+                        break;
+                    }
+                }
+                if (hit) {
+                    neutrons.splice(i, 1);
+                }
+            }
+
+            // Update sparks & floating texts
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const s = sparks[i];
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                s.vx *= 0.94;
+                s.vy *= 0.94;
+                s.life -= dt * 1.6;
+                if (s.life <= 0) sparks.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 28 * dt;
+                ft.life -= dt * 1.15;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (pulseRingAlpha > 0) {
+                pulseRingAlpha = Math.max(0, pulseRingAlpha - dt * 1.8);
+            }
+        }
+
+        function renderSimulation() {
+            const visuals = state.visuals || createDefaultVisuals();
+            const chamberColor = visuals.chamber || '#00f3ff';
+
+            ctx.clearRect(0, 0, cw, ch);
+
+            // Subtle radial reactor core glow
+            const safeChamberR = Math.max(20, chamberRadius);
+            const bgGrad = ctx.createRadialGradient(centerX, centerY, 8, centerX, centerY, safeChamberR);
+            bgGrad.addColorStop(0, hexToRgba(chamberColor, 0.14));
+            bgGrad.addColorStop(0.7, hexToRgba(chamberColor, 0.04));
+            bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = bgGrad;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, safeChamberR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Containment ring
+            ctx.strokeStyle = hexToRgba(chamberColor, 0.45);
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, safeChamberR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner dashed magnetic ring
+            ctx.save();
+            ctx.setLineDash([8, 8]);
+            ctx.strokeStyle = hexToRgba(chamberColor, 0.22);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, Math.max(12, safeChamberR * 0.65), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Pulse shockwave when injecting neutrons
+            if (pulseRingAlpha > 0) {
+                const waveR = Math.max(8, safeChamberR * (1 - pulseRingAlpha * 0.85));
+                ctx.strokeStyle = hexToRgba(chamberColor, pulseRingAlpha * 0.7);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, waveR, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Draw suspended atoms
+            for (let i = 0; i < atoms.length; i++) {
+                const a = atoms[i];
+                const atomColor = a.tier === 3 ? visuals.exotic : a.tier === 2 ? visuals.pu239 : visuals.u235;
+                const drawR = Math.max(3, a.radius * Math.max(0.1, a.spawnScale));
+                const innerR = Math.max(1, drawR * 0.25);
+                const outerR = Math.max(innerR + 2, drawR * 1.65);
+
+                const glow = ctx.createRadialGradient(a.x, a.y, innerR, a.x, a.y, outerR);
+                glow.addColorStop(0, hexToRgba(atomColor, 0.6));
+                glow.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(a.x, a.y, outerR, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Nucleus body
+                ctx.fillStyle = atomColor;
+                ctx.beginPath();
+                ctx.arc(a.x, a.y, drawR * 0.62, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Orbiting electron shell
+                ctx.strokeStyle = hexToRgba(atomColor, 0.55);
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(a.x, a.y, drawR, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const ex = a.x + Math.cos(a.orbitPhase) * drawR;
+                const ey = a.y + Math.sin(a.orbitPhase) * drawR;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(ex, ey, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Draw free neutrons & trails
+            for (let i = 0; i < neutrons.length; i++) {
+                const n = neutrons[i];
+                if (n.trail.length > 1) {
+                    ctx.strokeStyle = hexToRgba(chamberColor, 0.35);
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(n.trail[0].x, n.trail[0].y);
+                    for (let t = 1; t < n.trail.length; t++) {
+                        ctx.lineTo(n.trail[t].x, n.trail[t].y);
+                    }
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, 3.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Draw fission sparks
+            for (let i = 0; i < sparks.length; i++) {
+                const s = sparks[i];
+                ctx.globalAlpha = Math.max(0, s.life);
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Draw floating energy labels
+            ctx.font = 'bold 12px Consolas, monospace';
+            ctx.textAlign = 'center';
+            for (let i = 0; i < floatingTexts.length; i++) {
+                const ft = floatingTexts[i];
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // Canvas & Manual Pulse interaction
+        canvasWrapper.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            injectNeutronSalvo(x, y);
+        });
+
+        document.getElementById('btnManualPulse').addEventListener('click', () => {
+            injectNeutronSalvo();
+        });
+
+        // --------------------------------------------------------------------------
+        // 6. UI RENDERING, TABS, UPGRADES & MELTDOWN PRESTIGE
+        // --------------------------------------------------------------------------
+        function applyVisualCustomization() {
+            if (!state.visuals) state.visuals = createDefaultVisuals();
+            const v = state.visuals;
+            const preset = THEME_PRESETS[v.theme] || THEME_PRESETS.cherenkov;
+            const root = document.documentElement;
+
+            root.style.setProperty('--bg-obsidian', preset.bgObsidian);
+            root.style.setProperty('--bg-panel', preset.bgPanel);
+            root.style.setProperty('--bg-card', preset.bgCard);
+            root.style.setProperty('--bg-card-hover', preset.bgCardHover);
+            root.style.setProperty('--accent-cyan', preset.accentCyan);
+            root.style.setProperty('--accent-cyan-dim', hexToRgba(preset.accentCyan, 0.14));
+            root.style.setProperty('--accent-emerald', preset.accentEmerald);
+            root.style.setProperty('--accent-emerald-dim', hexToRgba(preset.accentEmerald, 0.14));
+            root.style.setProperty('--accent-amber', preset.accentAmber);
+            root.style.setProperty('--accent-amber-dim', hexToRgba(preset.accentAmber, 0.14));
+            root.style.setProperty('--accent-magenta', preset.accentMagenta);
+            root.style.setProperty('--accent-magenta-dim', hexToRgba(preset.accentMagenta, 0.16));
+            root.style.setProperty('--border-subtle', hexToRgba(preset.accentCyan, 0.18));
+            root.style.setProperty('--border-bright', hexToRgba(preset.accentCyan, 0.52));
+
+            document.querySelectorAll('#themePresetsGrid .preset-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === v.theme);
+            });
+
+            const uInput = document.getElementById('colorU235');
+            const pInput = document.getElementById('colorPu239');
+            const eInput = document.getElementById('colorExotic');
+            const cInput = document.getElementById('colorChamber');
+            if (uInput) uInput.value = v.u235;
+            if (pInput) pInput.value = v.pu239;
+            if (eInput) eInput.value = v.exotic;
+            if (cInput) cInput.value = v.chamber;
+        }
+
+        function renderGeneratorsList() {
+            const container = document.getElementById('generatorsList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            GENERATORS.forEach(gen => {
+                const owned = state.generators[gen.id] || 0;
+                const bulk = getGeneratorBulkInfo(gen);
+                const affordable = state.energy >= bulk.cost;
+                const milestoneMult = Math.pow(1.5, Math.floor(owned / 25));
+                const unitEps = gen.baseEps * milestoneMult * getCoreGlobalMultiplier() * getOverdriveMultiplier();
+
+                const card = document.createElement('div');
+                card.className = `upgrade-card ${affordable ? 'affordable' : 'locked'}`;
+                card.innerHTML = `
+                    <div class="upg-info">
+                        <div class="upg-title-row">
+                            <span class="upg-name">${gen.name}</span>
+                            <span class="upg-count">LVL ${owned}</span>
+                        </div>
+                        <div class="upg-desc">${gen.desc}</div>
+                        <div class="upg-stats">Output: ${formatEnergy(unitEps)}/s each • Total: ${formatEnergy(unitEps * owned)}/s</div>
+                    </div>
+                    <div class="upg-buy-box">
+                        <div class="upg-cost">${bulk.count > 1 ? `BUY ${bulk.count}x<br>` : ''}${formatEnergy(bulk.cost, 1)}</div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    const currentBulk = getGeneratorBulkInfo(gen);
+                    if (state.energy < currentBulk.cost) return;
+                    state.energy -= currentBulk.cost;
+                    state.generators[gen.id] = (state.generators[gen.id] || 0) + currentBulk.count;
+                    sfx.playUpgrade();
+                    renderAllLists();
+                    updateTelemetryUI();
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        function renderResearchList() {
+            const container = document.getElementById('researchList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const filter = state.labFilter || 'all';
+            RESEARCH_UPGRADES.filter(u => filter === 'all' || u.category === filter).forEach(upg => {
+                const rank = state.research[upg.id] || 0;
+                const isMaxed = rank >= upg.maxRank;
+                const cost = isMaxed ? 0 : getResearchCost(upg, rank);
+                const affordable = !isMaxed && state.energy >= cost;
+
+                const card = document.createElement('div');
+                card.className = `upgrade-card ${isMaxed ? 'purchased' : affordable ? 'affordable' : 'locked'}`;
+                card.innerHTML = `
+                    <div class="upg-info">
+                        <div class="upg-title-row">
+                            <span class="upg-name">${upg.name}</span>
+                            <span class="upg-count">RANK ${rank}/${upg.maxRank}</span>
+                        </div>
+                        <div class="upg-desc">${upg.desc}</div>
+                    </div>
+                    <div class="upg-buy-box">
+                        <div class="upg-cost">${isMaxed ? 'MAXED' : formatEnergy(cost, 1)}</div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    const curRank = state.research[upg.id] || 0;
+                    if (curRank >= upg.maxRank) return;
+                    const curCost = getResearchCost(upg, curRank);
+                    if (state.energy < curCost) return;
+                    state.energy -= curCost;
+                    state.research[upg.id] = curRank + 1;
+                    sfx.playUpgrade();
+                    renderAllLists();
+                    updateTelemetryUI();
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        function renderCoreUpgradesList() {
+            const container = document.getElementById('coreUpgradesList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            CORE_UPGRADES.forEach(upg => {
+                const rank = state.coreUpgrades[upg.id] || 0;
+                const isMaxed = rank >= upg.maxRank;
+                const cost = isMaxed ? 0 : getCoreUpgradeCost(upg, rank);
+                const affordable = !isMaxed && state.isotopeCores >= cost;
+
+                const card = document.createElement('div');
+                card.className = `upgrade-card ${isMaxed ? 'purchased' : affordable ? 'affordable' : 'locked'}`;
+                card.innerHTML = `
+                    <div class="upg-info">
+                        <div class="upg-title-row">
+                            <span class="upg-name">${upg.name}</span>
+                            <span class="upg-count" style="background:var(--accent-magenta-dim); color:var(--accent-magenta);">RANK ${rank}/${upg.maxRank}</span>
+                        </div>
+                        <div class="upg-desc">${upg.desc}</div>
+                    </div>
+                    <div class="upg-buy-box">
+                        <div class="upg-cost" style="${affordable ? 'border-color:var(--accent-magenta); color:var(--accent-magenta); background:var(--accent-magenta-dim);' : ''}">
+                            ${isMaxed ? 'MAXED' : `${cost} CORE${cost > 1 ? 'S' : ''}`}
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    const curRank = state.coreUpgrades[upg.id] || 0;
+                    if (curRank >= upg.maxRank) return;
+                    const curCost = getCoreUpgradeCost(upg, curRank);
+                    if (state.isotopeCores < curCost) return;
+                    state.isotopeCores -= curCost;
+                    state.coreUpgrades[upg.id] = curRank + 1;
+                    sfx.playUpgrade();
+                    renderAllLists();
+                    updateTelemetryUI();
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        function renderAllLists() {
+            renderGeneratorsList();
+            renderResearchList();
+            renderCoreUpgradesList();
+        }
+
+        function updateTelemetryUI() {
+            const eps = getTotalEps();
+            const clickYield = getCollisionYield(1);
+            const perCorePct = getPerCoreBonusPct();
+            const totalBonusPct = Math.round((getCoreGlobalMultiplier() - 1) * 100);
+
+            document.getElementById('uiEnergy').textContent = formatEnergy(state.energy);
+            document.getElementById('uiEps').textContent = `${formatEnergy(eps)}/s`;
+            document.getElementById('uiClickYield').textContent = formatEnergy(clickYield, 1);
+            document.getElementById('uiRebirths').textContent = state.rebirths;
+            document.getElementById('uiCores').textContent = `${state.isotopeCores} (+${totalBonusPct}%)`;
+
+            document.getElementById('uiFluxStats').textContent = `CHAMBER ATOMS: ${atoms.length} | FREE NEUTRONS: ${neutrons.length}`;
+
+            const odBanner = document.getElementById('overdriveBanner');
+            if (state.overdriveTime > 0) {
+                odBanner.classList.add('active');
+                document.getElementById('overdriveTimer').textContent = `${state.overdriveTime.toFixed(1)}s`;
+            } else {
+                odBanner.classList.remove('active');
+            }
+
+            const discountPct = Math.round((1 - getCostDiscountMultiplier()) * 100);
+            document.getElementById('discountIndicator').textContent = `COST DISCOUNT: ${discountPct}%`;
+
+            // Update affordability badges
+            let genAff = 0;
+            GENERATORS.forEach(g => {
+                if (state.energy >= getGeneratorBulkInfo(g).cost) genAff++;
+            });
+            const badgeGen = document.getElementById('badgeGenerators');
+            badgeGen.style.display = genAff > 0 ? 'inline-block' : 'none';
+            badgeGen.textContent = genAff;
+
+            let resAff = 0;
+            RESEARCH_UPGRADES.forEach(r => {
+                const rank = state.research[r.id] || 0;
+                if (rank < r.maxRank && state.energy >= getResearchCost(r, rank)) resAff++;
+            });
+            const badgeRes = document.getElementById('badgeResearch');
+            badgeRes.style.display = resAff > 0 ? 'inline-block' : 'none';
+            badgeRes.textContent = resAff;
+
+            let vaultAff = 0;
+            CORE_UPGRADES.forEach(c => {
+                const rank = state.coreUpgrades[c.id] || 0;
+                if (rank < c.maxRank && state.isotopeCores >= getCoreUpgradeCost(c, rank)) vaultAff++;
+            });
+            const badgeVault = document.getElementById('badgeVault');
+            badgeVault.style.display = vaultAff > 0 ? 'inline-block' : 'none';
+            badgeVault.textContent = vaultAff;
+
+            // Update Vault & Meltdown panels
+            document.getElementById('vaultLifetimeCores').textContent = state.totalCoresEarned;
+            document.getElementById('vaultAvailableCores').textContent = `${state.isotopeCores} CORE${state.isotopeCores === 1 ? '' : 'S'}`;
+
+            const pending = getPendingCores();
+            const meltdownBadge = document.getElementById('meltdownBadge');
+            meltdownBadge.style.display = pending > 0 ? 'inline-block' : 'none';
+
+            document.getElementById('mdPerCorePct').textContent = `+${perCorePct}%`;
+            document.getElementById('mdCurrentCores').textContent = `${state.totalCoresEarned} / ${state.isotopeCores}`;
+            document.getElementById('mdCurrentBonus').textContent = `+${totalBonusPct}% Permanent Boost`;
+            document.getElementById('mdPendingCores').textContent = `+${pending}`;
+            document.getElementById('mdNextBonus').textContent = `New Total: +${totalBonusPct + pending * perCorePct}%`;
+
+            const mdBtn = document.getElementById('btnTriggerMeltdown');
+            if (pending > 0) {
+                mdBtn.disabled = false;
+                mdBtn.textContent = `TRIGGER MELTDOWN (+${pending} ISOTOPE CORE${pending > 1 ? 'S' : ''})`;
+            } else {
+                mdBtn.disabled = true;
+                mdBtn.textContent = `REACH ${formatEnergy(MELTDOWN_THRESHOLD, 2)} RUN ENERGY TO UNLOCK`;
+            }
+
+            const progressPct = Math.min(100, (state.runEnergy / MELTDOWN_THRESHOLD) * 100);
+            document.getElementById('mdProgressBar').style.width = `${progressPct}%`;
+            document.getElementById('mdProgressText').textContent =
+                `Run Energy: ${formatEnergy(state.runEnergy)} / ${formatEnergy(MELTDOWN_THRESHOLD)} (${progressPct.toFixed(1)}%)`;
+
+            // Refresh card affordability states smoothly
+            renderAllLists();
+        }
+
+        function executeMeltdown() {
+            const pending = getPendingCores();
+            if (pending <= 0) return;
+
+            state.isotopeCores += pending;
+            state.totalCoresEarned += pending;
+            state.rebirths += 1;
+
+            // Reset run variables while keeping Isotope Cores & Core Upgrades
+            GENERATORS.forEach(g => { state.generators[g.id] = 0; });
+            RESEARCH_UPGRADES.forEach(r => { state.research[r.id] = 0; });
+
+            const latticeRank = state.coreUpgrades['core_lattice'] || 0;
+            const startingEnergy = (state.totalCoresEarned * 10) + (latticeRank * 250);
+            state.energy = startingEnergy;
+            state.runEnergy = startingEnergy;
+            state.overdriveTime = 0;
+
+            atoms.length = 0;
+            neutrons.length = 0;
+            for (let i = 0; i < getTargetAtomCount(); i++) {
+                spawnAtom(true);
+            }
+
+            sfx.playMeltdown();
+            saveGame(false, 'MELTDOWN');
+            renderAllLists();
+            updateTelemetryUI();
+            showToast(`CRITICAL MELTDOWN COMPLETE! CLAIMED +${pending} ISOTOPE CORE${pending > 1 ? 'S' : ''}`);
+        }
+
+        // --------------------------------------------------------------------------
+        // 7. TAB NAVIGATION, FILTER CONTROLS, MODAL & TOAST HELPERS
+        // --------------------------------------------------------------------------
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                btn.classList.add('active');
+                const panel = document.getElementById(targetId);
+                if (panel) panel.classList.add('active');
+                renderAllLists();
+            });
+        });
+
+        document.querySelectorAll('#buyAmountGroup .pill-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.buyQty = btn.dataset.qty;
+                document.querySelectorAll('#buyAmountGroup .pill-toggle').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderGeneratorsList();
+            });
+        });
+
+        document.querySelectorAll('#labFilterGroup .pill-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.labFilter = btn.dataset.filter;
+                document.querySelectorAll('#labFilterGroup .pill-toggle').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderResearchList();
+            });
+        });
+
+        let pendingConfirmCallback = null;
+        const confirmModal = document.getElementById('confirmModal');
+
+        function openConfirmModal(title, body, onConfirm) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').textContent = body;
+            pendingConfirmCallback = onConfirm;
+            confirmModal.classList.add('open');
+        }
+
+        document.getElementById('modalCancel').addEventListener('click', () => {
+            confirmModal.classList.remove('open');
+            pendingConfirmCallback = null;
+        });
+
+        document.getElementById('modalConfirm').addEventListener('click', () => {
+            confirmModal.classList.remove('open');
+            if (typeof pendingConfirmCallback === 'function') {
+                const fn = pendingConfirmCallback;
+                pendingConfirmCallback = null;
+                fn();
+            }
+        });
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast-msg';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentNode) toast.parentNode.removeChild(toast);
+            }, 2450);
+        }
+
+        // --------------------------------------------------------------------------
+        // 10. PERSISTENCE (LOCALSTORAGE SAVE / LOAD / BACKLOG / OFFLINE PROGRESS)
+        // --------------------------------------------------------------------------
+        function getBacklogEntries() {
+            try {
+                const raw = localStorage.getItem(BACKLOG_KEY);
+                if (!raw) return [];
+                const list = JSON.parse(raw);
+                return Array.isArray(list) ? list : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function setBacklogEntries(entries) {
+            try {
+                localStorage.setItem(BACKLOG_KEY, JSON.stringify(entries.slice(0, MAX_BACKLOG_ENTRIES)));
+            } catch (err) {
+                console.warn('Backlog write failed:', err);
+            }
+        }
+
+        function recordBacklogSnapshot(reason = 'AUTO') {
+            try {
+                const entries = getBacklogEntries();
+                const now = Date.now();
+                // Avoid spamming duplicate auto-saves within 45 seconds unless manual/milestone
+                if (reason === 'AUTO' && entries.length > 0 && (now - entries[0].timestamp) < 45000) {
+                    return;
+                }
+                const snapshot = {
+                    id: `${now}_${Math.random().toString(36).slice(2, 6)}`,
+                    timestamp: now,
+                    reason,
+                    summary: {
+                        energy: state.energy,
+                        rebirths: state.rebirths,
+                        cores: state.isotopeCores,
+                        lifetimeCores: state.totalCoresEarned
+                    },
+                    data: JSON.parse(JSON.stringify(state))
+                };
+                entries.unshift(snapshot);
+                setBacklogEntries(entries);
+            } catch (err) {
+                console.warn('Snapshot failed:', err);
+            }
+        }
+
+        function applyParsedSaveObject(parsed, applyOfflineGain = false) {
+            const fresh = createDefaultState();
+            state = {
+                ...fresh,
+                ...parsed,
+                generators: { ...fresh.generators, ...(parsed.generators || {}) },
+                research: { ...fresh.research, ...(parsed.research || {}) },
+                coreUpgrades: { ...fresh.coreUpgrades, ...(parsed.coreUpgrades || {}) },
+                visuals: { ...fresh.visuals, ...(parsed.visuals || {}) }
+            };
+
+            applyVisualCustomization();
+
+            if (state.totalCoresEarned < state.isotopeCores) {
+                state.totalCoresEarned = state.isotopeCores;
+            }
+
+            sfx.enabled = state.soundEnabled !== false;
+            const btnSound = document.getElementById('btnSound');
+            btnSound.textContent = sfx.enabled ? 'SFX: ON' : 'SFX: OFF';
+            btnSound.classList.toggle('active', sfx.enabled);
+
+            if (applyOfflineGain) {
+                const now = Date.now();
+                const elapsedSec = Math.max(0, (now - (state.lastTick || now)) / 1000);
+                if (elapsedSec > 5) {
+                    const chrononRank = state.coreUpgrades['core_chronon'] || 0;
+                    const maxOfflineSec = (4 + chrononRank * 2) * 3600;
+                    const efficiency = 0.50 + chrononRank * 0.15;
+                    const effectiveSec = Math.min(elapsedSec, maxOfflineSec);
+                    const offlineGain = getTotalEps() * effectiveSec * efficiency;
+                    if (offlineGain > 0) {
+                        addEnergy(offlineGain);
+                        showToast(`OFFLINE CONTAINMENT: +${formatEnergy(offlineGain)}`);
+                    }
+                }
+            }
+
+            atoms.length = 0;
+            neutrons.length = 0;
+            for (let i = 0; i < getTargetAtomCount(); i++) {
+                spawnAtom(false);
+            }
+            renderAllLists();
+            updateTelemetryUI();
+        }
+
+        function encodePortableSave() {
+            state.lastTick = Date.now();
+            const jsonStr = JSON.stringify(state);
+            const utf8Bytes = new TextEncoder().encode(jsonStr);
+            let binStr = '';
+            utf8Bytes.forEach(b => { binStr += String.fromCharCode(b); });
+            return 'FCORE1:' + btoa(binStr);
+        }
+
+        function decodePortableSave(rawInput) {
+            const trimmed = (rawInput || '').trim();
+            if (!trimmed) throw new Error('Empty save input');
+            if (trimmed.startsWith('FCORE1:')) {
+                const b64 = trimmed.slice(7);
+                const binStr = atob(b64);
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) {
+                    bytes[i] = binStr.charCodeAt(i);
+                }
+                const jsonStr = new TextDecoder().decode(bytes);
+                return JSON.parse(jsonStr);
+            }
+            return JSON.parse(trimmed);
+        }
+
+        function renderBacklogList() {
+            const listEl = document.getElementById('backlogList');
+            if (!listEl) return;
+            const entries = getBacklogEntries();
+            listEl.innerHTML = '';
+
+            if (entries.length === 0) {
+                listEl.innerHTML = `<div style="font-size:0.76rem; color:var(--text-muted); padding:10px; text-align:center;">No snapshots recorded yet. Click "+ NEW CHECKPOINT" or "SAVE" to log a backup.</div>`;
+                return;
+            }
+
+            entries.forEach((entry, idx) => {
+                const dtStr = new Date(entry.timestamp).toLocaleString([], {
+                    month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+                const isManual = entry.reason === 'MANUAL' || entry.reason === 'PRE-MELTDOWN';
+                const row = document.createElement('div');
+                row.className = 'backlog-item';
+                row.innerHTML = `
+                    <div class="backlog-meta">
+                        <span class="backlog-tag ${isManual ? 'manual' : ''}">#${idx + 1} [${entry.reason}] • ${dtStr}</span>
+                        <span class="backlog-stats">
+                            Energy: ${formatEnergy(entry.summary?.energy || 0, 1)} | Cores: ${entry.summary?.cores || 0} (Rebirths: ${entry.summary?.rebirths || 0})
+                        </span>
+                    </div>
+                    <div class="backlog-actions">
+                        <button class="mini-btn" data-action="restore">RESTORE</button>
+                        <button class="mini-btn del" data-action="delete">DEL</button>
+                    </div>
+                `;
+
+                row.querySelector('[data-action="restore"]').addEventListener('click', () => {
+                    openConfirmModal(
+                        'RESTORE CHECKPOINT?',
+                        `Revert your current reactor to snapshot #${idx + 1} (${dtStr} • ${formatEnergy(entry.summary?.energy || 0, 1)})?`,
+                        () => {
+                            recordBacklogSnapshot('PRE-RESTORE');
+                            applyParsedSaveObject(entry.data, false);
+                            saveGame(false);
+                            renderBacklogList();
+                            showToast(`RESTORED CHECKPOINT #${idx + 1}`);
+                        }
+                    );
+                });
+
+                row.querySelector('[data-action="delete"]').addEventListener('click', () => {
+                    const updated = getBacklogEntries().filter(e => e.id !== entry.id);
+                    setBacklogEntries(updated);
+                    renderBacklogList();
+                });
+
+                listEl.appendChild(row);
+            });
+        }
+
+        function saveGame(notify = false, snapshotReason = 'AUTO') {
+            try {
+                state.lastTick = Date.now();
+                localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+                recordBacklogSnapshot(snapshotReason);
+                if (notify) showToast('REACTOR SAVED & CHECKPOINT LOGGED');
+            } catch (err) {
+                console.warn('Save failed:', err);
+            }
+        }
+
+        function loadGame() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                applyParsedSaveObject(parsed, true);
+            } catch (err) {
+                console.warn('Load failed, starting fresh state:', err);
+                state = createDefaultState();
+            }
+        }
+
+        // --------------------------------------------------------------------------
+        // 11. SYSTEM BUTTON WIRING & MAIN LOOP
+        // --------------------------------------------------------------------------
+        const backlogModal = document.getElementById('backlogModal');
+        document.getElementById('btnBacklog').addEventListener('click', () => {
+            renderBacklogList();
+            document.getElementById('saveTransferText').value = encodePortableSave();
+            backlogModal.classList.add('open');
+        });
+
+        document.getElementById('btnCloseBacklog').addEventListener('click', () => {
+            backlogModal.classList.remove('open');
+        });
+
+        document.getElementById('btnCreateSnapshot').addEventListener('click', () => {
+            saveGame(false, 'MANUAL');
+            renderBacklogList();
+            document.getElementById('saveTransferText').value = encodePortableSave();
+            showToast('MANUAL CHECKPOINT CREATED');
+        });
+
+        document.getElementById('btnCopySaveCode').addEventListener('click', () => {
+            const box = document.getElementById('saveTransferText');
+            box.value = encodePortableSave();
+            box.select();
+            box.setSelectionRange(0, box.value.length);
+            try {
+                document.execCommand('copy');
+                showToast('PORTABLE SAVE CODE COPIED');
+            } catch (e) {
+                showToast('SELECT & COPY CODE FROM BOX');
+            }
+        });
+
+        document.getElementById('btnDownloadJson').addEventListener('click', () => {
+            state.lastTick = Date.now();
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+            a.href = url;
+            a.download = `fission-core-save-${stamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('DOWNLOADED .JSON BACKUP');
+        });
+
+        document.getElementById('btnImportSaveCode').addEventListener('click', () => {
+            const raw = document.getElementById('saveTransferText').value;
+            try {
+                const parsed = decodePortableSave(raw);
+                if (!parsed || typeof parsed.energy !== 'number') {
+                    throw new Error('Invalid reactor data');
+                }
+                recordBacklogSnapshot('PRE-IMPORT');
+                applyParsedSaveObject(parsed, false);
+                saveGame(false, 'IMPORT');
+                renderBacklogList();
+                showToast('SAVE DATA IMPORTED SUCCESSFULLY');
+            } catch (err) {
+                showToast('INVALID SAVE CODE FORMAT');
+            }
+        });
+
+        document.getElementById('btnTriggerFileImport').addEventListener('click', () => {
+            document.getElementById('importJsonFileInput').click();
+        });
+
+        document.getElementById('importJsonFileInput').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = decodePortableSave(ev.target.result);
+                    if (!parsed || typeof parsed.energy !== 'number') {
+                        throw new Error('Invalid reactor JSON');
+                    }
+                    recordBacklogSnapshot('PRE-IMPORT');
+                    applyParsedSaveObject(parsed, false);
+                    saveGame(false, 'IMPORT');
+                    renderBacklogList();
+                    document.getElementById('saveTransferText').value = encodePortableSave();
+                    showToast('LOADED .JSON SAVE FILE');
+                } catch (err) {
+                    showToast('CORRUPT OR INVALID .JSON FILE');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        const customizeModal = document.getElementById('customizeModal');
+        document.getElementById('btnCustomize').addEventListener('click', () => {
+            applyVisualCustomization();
+            customizeModal.classList.add('open');
+        });
+
+        document.getElementById('btnCloseCustomize').addEventListener('click', () => {
+            customizeModal.classList.remove('open');
+            saveGame(false);
+        });
+
+        document.getElementById('btnResetColors').addEventListener('click', () => {
+            state.visuals = createDefaultVisuals();
+            applyVisualCustomization();
+            saveGame(false);
+            showToast('VISUAL THEME RESET TO DEFAULT');
+        });
+
+        document.querySelectorAll('#themePresetsGrid .preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const themeKey = btn.dataset.theme;
+                const preset = THEME_PRESETS[themeKey];
+                if (!preset) return;
+                state.visuals = {
+                    theme: themeKey,
+                    u235: preset.u235,
+                    pu239: preset.pu239,
+                    exotic: preset.exotic,
+                    chamber: preset.chamber
+                };
+                applyVisualCustomization();
+                saveGame(false);
+            });
+        });
+
+        ['colorU235', 'colorPu239', 'colorExotic', 'colorChamber'].forEach(inputId => {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            el.addEventListener('input', (e) => {
+                if (!state.visuals) state.visuals = createDefaultVisuals();
+                if (inputId === 'colorU235') state.visuals.u235 = e.target.value;
+                if (inputId === 'colorPu239') state.visuals.pu239 = e.target.value;
+                if (inputId === 'colorExotic') state.visuals.exotic = e.target.value;
+                if (inputId === 'colorChamber') state.visuals.chamber = e.target.value;
+            });
+        });
+
+        document.getElementById('btnSound').addEventListener('click', () => {
+            sfx.enabled = !sfx.enabled;
+            state.soundEnabled = sfx.enabled;
+            const btn = document.getElementById('btnSound');
+            btn.textContent = sfx.enabled ? 'SFX: ON' : 'SFX: OFF';
+            btn.classList.toggle('active', sfx.enabled);
+            if (sfx.enabled) sfx.playClick();
+        });
+
+        document.getElementById('btnSave').addEventListener('click', () => {
+            saveGame(true, 'MANUAL');
+        });
+
+        document.getElementById('btnHardReset').addEventListener('click', () => {
+            openConfirmModal(
+                'WIPE REACTOR DATA?',
+                'This will permanently erase all energy, upgrades, rebirths, and Isotope Cores (your backlog checkpoints remain available in SAVES).',
+                () => {
+                    recordBacklogSnapshot('PRE-WIPE');
+                    localStorage.removeItem(SAVE_KEY);
+                    state = createDefaultState();
+                    applyVisualCustomization();
+                    atoms.length = 0;
+                    neutrons.length = 0;
+                    for (let i = 0; i < getTargetAtomCount(); i++) spawnAtom(false);
+                    renderAllLists();
+                    updateTelemetryUI();
+                    showToast('ACTIVE REACTOR WIPED');
+                }
+            );
+        });
+
+        document.getElementById('btnTriggerMeltdown').addEventListener('click', () => {
+            const pending = getPendingCores();
+            if (pending <= 0) return;
+            openConfirmModal(
+                'INITIATE CRITICAL MELTDOWN?',
+                `Reset current run energy, Reactor Systems, and Lab Research to claim +${pending} permanent Isotope Core${pending > 1 ? 's' : ''}?`,
+                () => {
+                    recordBacklogSnapshot('PRE-MELTDOWN');
+                    executeMeltdown();
+                }
+            );
+        });
+
+        let lastFrameTime = performance.now();
+        let uiSyncAccumulator = 0;
+        let autoSaveAccumulator = 0;
+
+        function gameLoop(now) {
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            // Passive generator energy production
+            const eps = getTotalEps();
+            if (eps > 0) {
+                addEnergy(eps * dt);
+            }
+
+            updateSimulation(dt);
+            renderSimulation();
+
+            uiSyncAccumulator += dt;
+            if (uiSyncAccumulator >= 0.1) {
+                uiSyncAccumulator = 0;
+                updateTelemetryUI();
+            }
+
+            autoSaveAccumulator += dt;
+            if (autoSaveAccumulator >= 15) {
+                autoSaveAccumulator = 0;
+                saveGame(false);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            loadGame();
+            applyVisualCustomization();
+            for (let i = 0; i < getTargetAtomCount(); i++) {
+                spawnAtom(false);
+            }
+            renderAllLists();
+            updateTelemetryUI();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
