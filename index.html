@@ -1848,7 +1848,7 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             centerX = cw / 2;
             centerY = ch / 2;
-            chamberRadius = Math.max(95, Math.min(cw, ch) * 0.41);
+            chamberRadius = Math.max(90, Math.min(185, Math.min(cw, ch) * 0.34));
         }
 
         window.addEventListener('resize', resizeCanvas);
@@ -2472,93 +2472,6 @@
                     costEl.style.color = '';
                     costEl.style.background = '';
                 }
-            });
-        }
-
-        function renderResearchList() {
-            const container = document.getElementById('researchList');
-            if (!container) return;
-            container.innerHTML = '';
-
-            const filter = state.labFilter || 'all';
-            RESEARCH_UPGRADES.filter(u => filter === 'all' || u.category === filter).forEach(upg => {
-                const rank = state.research[upg.id] || 0;
-                const isMaxed = rank >= upg.maxRank;
-                const cost = isMaxed ? 0 : getResearchCost(upg, rank);
-                const affordable = !isMaxed && state.energy >= cost;
-
-                const card = document.createElement('div');
-                card.className = `upgrade-card ${isMaxed ? 'purchased' : affordable ? 'affordable' : 'locked'}`;
-                card.innerHTML = `
-                    <div class="upg-info">
-                        <div class="upg-title-row">
-                            <span class="upg-name">${upg.name}</span>
-                            <span class="upg-count">RANK ${rank}/${upg.maxRank}</span>
-                        </div>
-                        <div class="upg-desc">${upg.desc}</div>
-                    </div>
-                    <div class="upg-buy-box">
-                        <div class="upg-cost">${isMaxed ? 'MAXED' : formatEnergy(cost, 1)}</div>
-                    </div>
-                `;
-
-                card.addEventListener('click', () => {
-                    const curRank = state.research[upg.id] || 0;
-                    if (curRank >= upg.maxRank) return;
-                    const curCost = getResearchCost(upg, curRank);
-                    if (state.energy < curCost) return;
-                    state.energy -= curCost;
-                    state.research[upg.id] = curRank + 1;
-                    sfx.playUpgrade();
-                    renderAllLists();
-                    updateTelemetryUI();
-                });
-
-                container.appendChild(card);
-            });
-        }
-
-        function renderCoreUpgradesList() {
-            const container = document.getElementById('coreUpgradesList');
-            if (!container) return;
-            container.innerHTML = '';
-
-            CORE_UPGRADES.forEach(upg => {
-                const rank = state.coreUpgrades[upg.id] || 0;
-                const isMaxed = rank >= upg.maxRank;
-                const cost = isMaxed ? 0 : getCoreUpgradeCost(upg, rank);
-                const affordable = !isMaxed && state.isotopeCores >= cost;
-
-                const card = document.createElement('div');
-                card.className = `upgrade-card ${isMaxed ? 'purchased' : affordable ? 'affordable' : 'locked'}`;
-                card.innerHTML = `
-                    <div class="upg-info">
-                        <div class="upg-title-row">
-                            <span class="upg-name">${upg.name}</span>
-                            <span class="upg-count" style="background:var(--accent-magenta-dim); color:var(--accent-magenta);">RANK ${rank}/${upg.maxRank}</span>
-                        </div>
-                        <div class="upg-desc">${upg.desc}</div>
-                    </div>
-                    <div class="upg-buy-box">
-                        <div class="upg-cost" style="${affordable ? 'border-color:var(--accent-magenta); color:var(--accent-magenta); background:var(--accent-magenta-dim);' : ''}">
-                            ${isMaxed ? 'MAXED' : `${cost} CORE${cost > 1 ? 'S' : ''}`}
-                        </div>
-                    </div>
-                `;
-
-                card.addEventListener('click', () => {
-                    const curRank = state.coreUpgrades[upg.id] || 0;
-                    if (curRank >= upg.maxRank) return;
-                    const curCost = getCoreUpgradeCost(upg, curRank);
-                    if (state.isotopeCores < curCost) return;
-                    state.isotopeCores -= curCost;
-                    state.coreUpgrades[upg.id] = curRank + 1;
-                    sfx.playUpgrade();
-                    renderAllLists();
-                    updateTelemetryUI();
-                });
-
-                container.appendChild(card);
             });
         }
 
